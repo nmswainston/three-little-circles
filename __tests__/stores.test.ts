@@ -21,7 +21,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  useFoundStore.setState({ found: {} });
+  useFoundStore.setState({ found: {}, trails: {} });
   useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [] });
 });
 
@@ -36,6 +36,56 @@ describe('useFoundStore', () => {
 
     useFoundStore.getState().toggleFound(id);
     expect(useFoundStore.getState().isFound(id)).toBe(false);
+  });
+
+  it('remembers when a find was marked and unmarked, so sync can carry the unmark', () => {
+    const id = entries[0].id;
+    const nowSpy = jest.spyOn(Date, 'now');
+    nowSpy.mockReturnValue(1000);
+    useFoundStore.getState().toggleFound(id);
+    expect(useFoundStore.getState().trails[id]).toEqual({ at: 1000, marked: 1000, unmarked: 0 });
+
+    nowSpy.mockReturnValue(2000);
+    useFoundStore.getState().toggleFound(id);
+    expect(useFoundStore.getState().trails[id]).toEqual({ at: 1000, marked: 1000, unmarked: 2000 });
+    expect(useFoundStore.getState().isFound(id)).toBe(false);
+
+    // Marked again later: it is found again, and keeps its first date.
+    nowSpy.mockReturnValue(3000);
+    useFoundStore.getState().toggleFound(id);
+    expect(useFoundStore.getState().trails[id]).toEqual({ at: 1000, marked: 3000, unmarked: 2000 });
+    expect(useFoundStore.getState().getFoundAt(id)).toBe(1000);
+    nowSpy.mockRestore();
+  });
+
+  it('keeps an unmark ahead of its mark even if the clock steps back', () => {
+    const id = entries[0].id;
+    const nowSpy = jest.spyOn(Date, 'now');
+    nowSpy.mockReturnValue(5000);
+    useFoundStore.getState().toggleFound(id);
+    nowSpy.mockReturnValue(4000);
+    useFoundStore.getState().toggleFound(id);
+    expect(useFoundStore.getState().trails[id].unmarked).toBeGreaterThan(useFoundStore.getState().trails[id].marked);
+    nowSpy.mockRestore();
+  });
+
+  it('unmarks a find that predates sync, which has no trail yet', () => {
+    const id = entries[0].id;
+    useFoundStore.setState({ found: { [id]: 500 }, trails: {} });
+    useFoundStore.getState().toggleFound(id);
+    const trail = useFoundStore.getState().trails[id];
+    expect(trail.at).toBe(500);
+    expect(trail.marked).toBe(500);
+    expect(trail.unmarked).toBeGreaterThan(500);
+  });
+
+  it('clearAll records an unmark for every find it removes', () => {
+    useFoundStore.getState().toggleFound(entries[0].id);
+    useFoundStore.getState().toggleFound(entries[1].id);
+    useFoundStore.getState().clearAll();
+    const { trails } = useFoundStore.getState();
+    expect(trails[entries[0].id].unmarked).toBeGreaterThan(trails[entries[0].id].marked);
+    expect(trails[entries[1].id].unmarked).toBeGreaterThan(trails[entries[1].id].marked);
   });
 
   it('clearAll empties the map', () => {
