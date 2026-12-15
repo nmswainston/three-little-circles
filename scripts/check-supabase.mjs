@@ -109,6 +109,24 @@ if (submissionsOk) {
   else bad("anon key CAN read confirmations. Row-level security is not applied; run schema.sql again.");
 }
 
+// Synced progress lives in its own table that only a signed-in email account can
+// touch. The plain anon key should be refused outright (permission denied) or
+// see nothing; either way no row comes back.
+{
+  const { data, error } = await anon.from("progress_sync").select("user_id").limit(1);
+  if (error && /does not exist|schema cache|PGRST205|42P01/i.test(`${error.code} ${error.message}`)) {
+    bad("progress_sync table not found. Run supabase/sync.sql in the SQL Editor.");
+  } else if (error && /permission denied|42501/i.test(`${error.code} ${error.message}`)) {
+    ok("progress_sync exists and refuses the anon key");
+  } else if (error) {
+    bad(`unexpected error from the progress_sync table: ${error.message}`);
+  } else if (Array.isArray(data) && data.length === 0) {
+    ok("progress_sync exists and the anon key sees nothing in it");
+  } else {
+    bad("anon key CAN read progress_sync. Run supabase/sync.sql again.");
+  }
+}
+
 // "Still there?" reports sign in anonymously so each row is tied to a server-issued
 // id. A fresh client, so the checks above stayed on the plain anon role.
 {

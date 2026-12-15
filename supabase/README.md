@@ -156,6 +156,48 @@ Pull before each release, or whenever you want the freshness to move. Pass
 `--dry-run` to print the summary without writing. `npm run supabase:check`
 verifies the table exists and that the anon key cannot read it.
 
+## Cross-device sync
+
+Signing in with an email address lets someone carry their progress to another
+phone. Nothing about it is on until the app ships the sign-in screen; this
+section is the server side.
+
+1. Run [`sync.sql`](sync.sql) in the SQL Editor, after `schema.sql`. It
+   creates `public.progress_sync`, one row per signed-in account holding that
+   account's progress document, capped at 256 KB. Row-level security lets an
+   account read and write only its own row. Anonymous users, which is every
+   install until its owner signs in, and the plain anon key can do nothing
+   there. The server sets `updated_at` on every write, so the app can tell
+   that another device wrote first. Safe to run again.
+
+2. Deploy the delete-account function, which the app calls for in-app account
+   deletion (Apple and Google both require it):
+
+   ```bash
+   supabase functions deploy delete-account
+   ```
+
+   It reads the caller's own sign-in token, refuses anonymous users, deletes
+   that user's "Still there?" reports, then deletes the user. The progress row
+   goes with the user because its foreign key cascades. Supabase provides the
+   service role key to the function itself; nothing is set by hand.
+
+3. Under **Authentication > Sign In / Providers > Email**, keep email sign-in
+   on and use the six-digit code, not a magic link. Set the code expiry short
+   (10 minutes), and change the email template to show the code.
+
+4. Under **Authentication > SMTP Settings**, turn on custom SMTP so the codes
+   come from your own sender. The built-in sender is capped at a few emails an
+   hour and is only for testing. Use a dedicated API key for this project, not
+   one shared with another product.
+
+5. Under **Authentication > Rate Limits**, keep the email limit low, and keep
+   CAPTCHA on under **Attack Protection**. Both stop one script from sending
+   codes to strangers.
+
+`npm run supabase:check` confirms the table exists and that the anon key
+cannot read it.
+
 ## Keeping a free project awake
 
 Supabase pauses a free-tier project that shows low database activity over
