@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, FlatList, ListRenderItem, Platform, Alert, Pressable } from "react-native";
+import { View, Text, StyleSheet, FlatList, ListRenderItem, Platform, Alert, Pressable, AccessibilityInfo } from "react-native";
 import MapView, { Marker, Region, PROVIDER_GOOGLE } from "react-native-maps";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -12,7 +12,17 @@ import { challengeEntries, getChallenge, sharedParkId } from "../data/challenges
 import { labelOrFallback } from "../data/labels";
 import { Coordinates, HiddenMickeyEntry } from "../data/types";
 import { formatCoordinates } from "../lib/maps";
-import { distanceLabel, nearest, sortByDistance, unitsForRegion, WALKING_RANGE_METERS } from "../lib/geo";
+import {
+  distanceLabel,
+  groupBySpot,
+  nearest,
+  sortByDistance,
+  Spot,
+  spotKey,
+  unitsForRegion,
+  WALKING_RANGE_METERS,
+} from "../lib/geo";
+import { describeSpot, pinnedLine } from "../lib/spots";
 import { useFoundStore } from "../store/useFoundStore";
 import { useSettingsStore } from "../store/useSettingsStore";
 import { Theme, useStyles, useTheme } from "../theme/ThemeProvider";
@@ -50,6 +60,9 @@ export default function MapScreen() {
   const parks = useMemo(() => getParksSummary(), []);
   const [selectedParkId, setSelectedParkId] = useState<string | undefined>(parks[0]?.parkId);
   const [focusId, setFocusId] = useState<string | undefined>();
+  // The pin whose finds are listed under the map. Only a pin that holds
+  // several finds gets a list; a pin with one find opens it directly.
+  const [selectedSpotKey, setSelectedSpotKey] = useState<string | undefined>();
   const found = useFoundStore((s) => s.found);
   const mapType = useSettingsStore((s) => s.mapType);
   const setMapType = useSettingsStore((s) => s.setMapType);
@@ -59,6 +72,7 @@ export default function MapScreen() {
 
   const handleSelectPark = (parkId: string | undefined) => {
     setFocusId(undefined);
+    setSelectedSpotKey(undefined);
     navigation.setParams({ focusEntryId: undefined, challengeId: undefined });
     setSelectedParkId(parkId);
   };
@@ -83,6 +97,8 @@ export default function MapScreen() {
       const here = { latitude: current.coords.latitude, longitude: current.coords.longitude };
       setPosition(here);
       setFocusId(undefined);
+      // Asking where you are is asking for the closest-first list.
+      setSelectedSpotKey(undefined);
       const closest = nearest(getAllEntries(), here);
       if (selectedParkId && closest && closest.meters <= WALKING_RANGE_METERS && closest.item.parkId !== selectedParkId) {
         handleSelectPark(closest.item.parkId);
@@ -106,7 +122,9 @@ export default function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locateOnOpen]);
 
-  // "See on map" from an entry: select its park and remember it for the zoom below.
+  // "See on map" from an entry: select its park and remember it for the zoom
+  // below. Its pin is selected too, so when the find shares the pin with
+  // others, they are listed under the map.
   const focusEntryId = route.params?.focusEntryId;
   useEffect(() => {
     if (!focusEntryId) return;
@@ -114,6 +132,7 @@ export default function MapScreen() {
     if (!entry?.coordinates) return;
     setSelectedParkId(entry.parkId);
     setFocusId(entry.id);
+    setSelectedSpotKey(spotKey(entry.coordinates));
   }, [focusEntryId]);
 
   // "Show these on the map" from a challenge: only its finds, in its park when
@@ -127,6 +146,7 @@ export default function MapScreen() {
   useEffect(() => {
     if (!challenge) return;
     setFocusId(undefined);
+    setSelectedSpotKey(undefined);
     setSelectedParkId(sharedParkId(challengeEntries(challenge)));
   }, [challenge]);
 
@@ -160,6 +180,18 @@ export default function MapScreen() {
     [visible, lockedEntries, unlocked]
   );
   const pinned = useMemo(() => open.filter((e) => e.coordinates), [open]);
+  // Coordinates are per building, so many finds share a point. One pin per
+  // spot: stacked pins would let a tap reach only whichever find is on top.
+  const spots = useMemo(() => groupBySpot(pinned), [pinned]);
+  // Looked up in the current pins, so a pin that leaves the map (another
+  // park, a challenge, a lock) takes its list with it.
+  const selectedSpot = useMemo(() => {
+    const spot = selectedSpotKey ? spots.find((s) => s.key === selectedSpotKey) : undefined;
+    return spot && spot.items.length > 1 ? spot : undefined;
+  }, [spots, selectedSpotKey]);
+  const selectedCopy = selectedSpot
+    ? describeSpot(selectedSpot.items, selectedSpot.items.filter((e) => e.id in found).length)
+    : undefined;
   const unpinnedOnly = useMemo(() => open.filter((e) => !e.coordinates), [open]);
   const unpinned = useMemo(() => [...unpinnedOnly, ...lockedEntries], [unpinnedOnly, lockedEntries]);
   // Once we know where you are, the list under the map is closest first.
@@ -187,30 +219,50 @@ export default function MapScreen() {
     ({ item }) => <EntryCard entry={item} showLocation />,
     []
   );
+  // When the header already names the attraction, the cards skip the place line.
+  const renderSpotEntry = useCallback<ListRenderItem<HiddenMickeyEntry>>(({ item }) => <EntryCard entry={item} />, []);
+
+  // A shared pin's label cannot open one find, so it lists them under the map.
+  const openSpot = (spot: Spot<HiddenMickeyEntry>) => {
+    setSelectedSpotKey(spot.key);
+    const copy = describeSpot(spot.items, spot.items.filter((e) => e.id in found).length);
+    // The list appears away from the pin that was pressed. The count in its
+    // header is a live region, which Android reads on its own. iOS has no
+    // live regions, so it gets an announcement instead.
+    if (Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(`${copy.title}, ${copy.detail}. Listed under the map.`);
+    }
+  };
+  // Closing also drops a "See on map" request, so asking for the same find
+  // again brings the list back.
+  const closeSpot = () => {
+    setSelectedSpotKey(undefined);
+    if (focusEntryId) navigation.setParams({ focusEntryId: undefined });
+  };
   const [mapReady, setMapReady] = useState(false);
 
   const fitToPins = useCallback(() => {
     if (!mapReady) return;
     if (focusId) {
-      const entry = pinned.find((e) => e.id === focusId);
-      if (entry?.coordinates) {
+      const spot = spots.find((s) => s.items.some((e) => e.id === focusId));
+      if (spot) {
         mapRef.current?.animateToRegion(
-          { ...entry.coordinates, latitudeDelta: 0.004, longitudeDelta: 0.004 },
+          { ...spot.coordinates, latitudeDelta: 0.004, longitudeDelta: 0.004 },
           400
         );
-        setTimeout(() => markerRefs.current[entry.id]?.showCallout(), 600);
+        setTimeout(() => markerRefs.current[spot.key]?.showCallout(), 600);
         return;
       }
     }
-    if (pinned.length === 0) {
+    if (spots.length === 0) {
       mapRef.current?.animateToRegion(FALLBACK_REGION, 300);
       return;
     }
     mapRef.current?.fitToCoordinates(
-      pinned.map((e) => e.coordinates!),
+      spots.map((s) => s.coordinates),
       { edgePadding: { top: 80, right: 60, bottom: 80, left: 60 }, animated: true }
     );
-  }, [mapReady, pinned, focusId]);
+  }, [mapReady, spots, focusId]);
 
   // Zooming before the native map has loaded is silently ignored, so wait for
   // onMapReady and re-run whenever the selection changes.
@@ -244,19 +296,42 @@ export default function MapScreen() {
           onMapReady={() => setMapReady(true)}
           onLongPress={(event) => handleLongPress(event.nativeEvent.coordinate)}
         >
-          {pinned.map((entry) => (
-            <Marker
-              key={entry.id}
-              ref={(ref) => {
-                markerRefs.current[entry.id] = ref;
-              }}
-              coordinate={entry.coordinates!}
-              title={labelOrFallback(entry.display?.entryTitle, "Hidden Find")}
-              description={entry.display?.attractionName}
-              pinColor={entry.id in found ? t.colors.success : t.colors.error}
-              onCalloutPress={() => navigation.navigate("EntryDetail", { entryId: entry.id })}
-            />
-          ))}
+          {spots.map((spot) => {
+            const ref = (marker: React.ElementRef<typeof Marker> | null) => {
+              markerRefs.current[spot.key] = marker;
+            };
+            if (spot.items.length === 1) {
+              const entry = spot.items[0];
+              return (
+                <Marker
+                  key={spot.key}
+                  ref={ref}
+                  coordinate={spot.coordinates}
+                  title={labelOrFallback(entry.display?.entryTitle, "Hidden Find")}
+                  description={entry.display?.attractionName}
+                  pinColor={entry.id in found ? t.colors.success : t.colors.error}
+                  onCalloutPress={() => navigation.navigate("EntryDetail", { entryId: entry.id })}
+                />
+              );
+            }
+            // Several finds on one pin: the label names the place they share
+            // and pressing it lists them, and the pin only turns the found
+            // color once nothing here is left to find.
+            const foundHere = spot.items.filter((e) => e.id in found).length;
+            const copy = describeSpot(spot.items, foundHere);
+            return (
+              <Marker
+                key={spot.key}
+                ref={ref}
+                coordinate={spot.coordinates}
+                title={copy.title}
+                description={copy.detail}
+                accessibilityLabel={`${copy.title}, ${copy.detail}`}
+                pinColor={foundHere === spot.items.length ? t.colors.success : t.colors.error}
+                onCalloutPress={() => openSpot(spot)}
+              />
+            );
+          })}
         </MapView>
 
         <View style={styles.controls}>
@@ -281,7 +356,40 @@ export default function MapScreen() {
           </Pressable>
         </View>
       </View>
-      {nearbyRows ? (
+      {selectedSpot && selectedCopy ? (
+        <>
+          <View style={styles.spotHeader}>
+            <View style={styles.spotHeading}>
+              <Text style={styles.listTitle} accessibilityRole="header" numberOfLines={2}>
+                {selectedCopy.title}
+              </Text>
+              <Text style={styles.listMeta} accessibilityLiveRegion="polite">
+                {selectedCopy.detail}
+              </Text>
+            </View>
+            <Pressable
+              onPress={closeSpot}
+              accessibilityRole="button"
+              accessibilityLabel="Close this pin's finds"
+              style={({ pressed }) => [styles.spotClose, pressed && styles.controlPressed]}
+            >
+              <Text style={styles.spotCloseText}>Close</Text>
+            </Pressable>
+          </View>
+          <FlatList
+            // A fresh list per pin, so the next one starts at its top.
+            key={selectedSpot.key}
+            data={selectedSpot.items}
+            keyExtractor={entryKey}
+            renderItem={selectedCopy.oneAttraction ? renderSpotEntry : renderUnpinned}
+            style={styles.nearbyList}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            initialNumToRender={6}
+            windowSize={5}
+          />
+        </>
+      ) : nearbyRows ? (
         <>
           <View style={styles.listHeader}>
             <Text style={styles.listTitle} accessibilityRole="header">
@@ -305,7 +413,7 @@ export default function MapScreen() {
       ) : (
         <>
           <Text style={styles.summary}>
-            {pinned.length} pinned{unpinnedOnly.length > 0 ? `, ${unpinnedOnly.length} without a location yet` : ""}{lockedEntries.length > 0 ? `, ${lockedEntries.length} in locked parks` : ""}. Tap a pin, then its label, for details. Tap the locate button to sort by distance. Long-press the map to copy a spot's coordinates.
+            {pinnedLine(pinned.length, spots.length)}{unpinnedOnly.length > 0 ? `, ${unpinnedOnly.length} without a location yet` : ""}{lockedEntries.length > 0 ? `, ${lockedEntries.length} in locked parks` : ""}. Tap a pin, then its label, for details. Tap the locate button to sort by distance. Long-press the map to copy a spot's coordinates.
           </Text>
           {unpinned.length > 0 && (
             <FlatList
@@ -388,6 +496,31 @@ const createStyles = (t: Theme) =>
     },
     listTitle: {
       ...text.sectionTitle,
+      color: t.colors.text,
+    },
+    spotHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.md - 4,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xs,
+    },
+    spotHeading: {
+      flex: 1,
+      gap: 2,
+    },
+    spotClose: {
+      minHeight: 44,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.full,
+      borderWidth: 1,
+      borderColor: t.colors.controlBorder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    spotCloseText: {
+      ...text.chip,
       color: t.colors.text,
     },
     listMeta: {
