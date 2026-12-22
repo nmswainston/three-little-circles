@@ -47,8 +47,8 @@ export function exportBackup(now: number = Date.now()): Backup {
 /**
  * Writes a backup into the stores. Achievements go first so the found
  * subscription, which recomputes badges, only toasts ones the backup didn't
- * already carry. A replace also drops any toast still queued, since the
- * badge it announces may not exist in the restored progress. The device id
+ * already carry. A replace also drops any toast still up or waiting, since
+ * the badge it announces may not exist in the restored progress. The device id
  * is never touched. Throws with STILL_LOADING_MESSAGE before hydration.
  */
 export function applyBackup(backup: Backup, mode: ImportMode): BackupData {
@@ -58,7 +58,7 @@ export function applyBackup(backup: Backup, mode: ImportMode): BackupData {
     unlocked: next.achievements.unlocked,
     earnedAt: next.achievements.earnedAt,
     seen: next.achievements.seen,
-    ...(mode === "replace" ? { pending: [] } : {}),
+    ...(mode === "replace" ? { showing: [], pending: [] } : {}),
   });
   useSettingsStore.setState({ ...next.settings });
   useConfirmationsStore.setState({ reported: next.reports });

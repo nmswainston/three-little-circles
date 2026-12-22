@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Text, Pressable, Animated, StyleSheet, Platform, AccessibilityInfo } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { useAchievementsStore, getAchievement } from '../store/useAchievementsStore';
+import { Achievement, useAchievementsStore, getAchievement } from '../store/useAchievementsStore';
 import { Theme, useStyles, useTheme } from '../theme/ThemeProvider';
 import { spacing, radii, text, shadows } from '../theme/tokens';
 import Badge from './ui/Badge';
@@ -12,20 +12,55 @@ import { useReducedMotion } from '../lib/useReducedMotion';
 const HIDDEN_Y = -180;
 const SHOW_MS = 4200;
 
+export interface ToastCopy {
+  /** The small line above the title. A count needs no introduction, so several badges go without. */
+  eyebrow?: string;
+  title: string;
+  body: string;
+  /** What a screen reader hears when the toast comes up. */
+  spoken: string;
+}
+
+/**
+ * Pure: the words on the toast. One badge reads as it always has. Several
+ * that landed together share a toast: a count, then the first two names and
+ * how many more, so the card stays the same size however many there are.
+ */
+export function toastCopy(badges: Achievement[]): ToastCopy | undefined {
+  if (badges.length === 0) return undefined;
+  if (badges.length === 1) {
+    const [badge] = badges;
+    return {
+      eyebrow: 'Badge unlocked',
+      title: badge.title,
+      body: badge.description,
+      spoken: `Badge unlocked: ${badge.title}`,
+    };
+  }
+  const [first, second] = badges;
+  const title = `${badges.length} badges unlocked`;
+  const body =
+    badges.length === 2
+      ? `${first.title} and ${second.title}`
+      : `${first.title}, ${second.title} and ${badges.length - 2} more`;
+  return { title, body, spoken: `${title}: ${body}` };
+}
+
 /**
  * Slides in from the top when an achievement is earned, with a haptic and a
- * burst of confetti. Tap to dismiss, or it goes on its own. Mounted once at
- * the app root so it works on any screen.
+ * burst of confetti. Badges that land together share one toast, so a lucky
+ * find doesn't sit over the header three times running. Tap to dismiss, or it
+ * goes on its own. Mounted once at the app root so it works on any screen.
  */
 export default function AchievementToast() {
   const t = useTheme();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const pending = useAchievementsStore((s) => s.pending);
+  const showing = useAchievementsStore((s) => s.showing);
   const dismissPending = useAchievementsStore((s) => s.dismissPending);
 
-  const current = pending[0];
-  const achievement = useMemo(() => (current ? getAchievement(current) : undefined), [current]);
+  const badges = useMemo(() => showing.map(getAchievement).filter((a): a is Achievement => !!a), [showing]);
+  const copy = useMemo(() => toastCopy(badges), [badges]);
   const translateY = useRef(new Animated.Value(HIDDEN_Y)).current;
   const reduceMotion = useReducedMotion();
 
@@ -42,13 +77,14 @@ export default function AchievementToast() {
     }).start(() => dismissPending());
   }, [translateY, dismissPending, reduceMotion]);
 
+  // Runs once per toast: the store hands over a new list each time one goes
+  // up and leaves it alone while it is up, even as more badges are earned.
   useEffect(() => {
-    if (!current) return;
+    if (showing.length === 0) return;
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
-    const earned = getAchievement(current);
-    if (earned) AccessibilityInfo.announceForAccessibility(`Badge unlocked: ${earned.title}`);
+    if (copy) AccessibilityInfo.announceForAccessibility(copy.spoken);
     if (reduceMotion) {
       translateY.setValue(0);
     } else {
@@ -62,9 +98,9 @@ export default function AchievementToast() {
     }
     const timer = setTimeout(hide, SHOW_MS);
     return () => clearTimeout(timer);
-  }, [current, translateY, hide, reduceMotion]);
+  }, [showing, copy, translateY, hide, reduceMotion]);
 
-  if (!achievement) return null;
+  if (!copy) return null;
 
   const confettiColors = [
     t.colors.primary,
@@ -79,16 +115,16 @@ export default function AchievementToast() {
       style={[styles.wrap, { top: insets.top + spacing.sm, transform: [{ translateY }] }]}
       accessibilityLiveRegion="polite"
     >
-      <Confetti key={current} colors={confettiColors} />
-      <Pressable onPress={hide} style={styles.card} accessibilityRole="button" accessibilityLabel={`Badge unlocked: ${achievement.title}. Tap to dismiss.`}>
-        <Badge achievement={achievement} earned size={44} />
+      <Confetti key={showing[0]} colors={confettiColors} />
+      <Pressable onPress={hide} style={styles.card} accessibilityRole="button" accessibilityLabel={`${copy.spoken}. Tap to dismiss.`}>
+        <Badge achievement={badges[0]} earned size={44} />
         <View style={styles.textColumn}>
-          <Text style={styles.eyebrow}>Badge unlocked</Text>
+          {copy.eyebrow && <Text style={styles.eyebrow}>{copy.eyebrow}</Text>}
           <Text style={styles.title} numberOfLines={1}>
-            {achievement.title}
+            {copy.title}
           </Text>
           <Text style={styles.description} numberOfLines={2}>
-            {achievement.description}
+            {copy.body}
           </Text>
         </View>
       </Pressable>

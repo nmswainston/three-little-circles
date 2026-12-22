@@ -22,15 +22,24 @@ interface AchievementsState {
   earnedAt: Record<AchievementId, number>;
   /** Earned achievements the user has looked at on the Profile screen. */
   seen: AchievementId[];
-  /** Freshly earned achievements waiting for the unlock toast. Not persisted. */
+  /** The badges on the unlock toast that is up now: one, or several that landed together. Not persisted. */
+  showing: AchievementId[];
+  /** Badges earned while that toast is up. They wait for the next one. Not persisted. */
   pending: AchievementId[];
 
   checkAchievements: (options?: { silent?: boolean }) => void;
   isUnlocked: (id: AchievementId) => boolean;
   /** Mark the given achievements as seen, or every earned one when omitted. */
   markSeen: (ids?: AchievementId[]) => void;
+  /** Takes down the toast that is up and puts up the next, if anything is waiting. */
   dismissPending: () => void;
 }
+
+// A toast takes everything that is waiting at the moment it goes up, so badges
+// that land together share one toast instead of covering the header one after
+// another. While a toast is up it never changes; later badges wait their turn.
+const queueToast = (showing: AchievementId[], waiting: AchievementId[]) =>
+  showing.length > 0 ? { showing, pending: waiting } : { showing: waiting, pending: [] };
 
 export const ACHIEVEMENTS_STORAGE_KEY = "tlc.achievements.v1";
 
@@ -40,6 +49,7 @@ export const useAchievementsStore = create<AchievementsState>()(
       unlocked: [],
       earnedAt: {},
       seen: [],
+      showing: [],
       pending: [],
 
       checkAchievements: ({ silent = false } = {}) => {
@@ -52,7 +62,7 @@ export const useAchievementsStore = create<AchievementsState>()(
         set((state) => ({
           unlocked: [...state.unlocked, ...fresh],
           earnedAt: { ...state.earnedAt, ...Object.fromEntries(fresh.map((id) => [id, now])) },
-          pending: silent ? state.pending : [...state.pending, ...fresh],
+          ...(silent ? {} : queueToast(state.showing, [...state.pending, ...fresh])),
         }));
       },
 
@@ -63,7 +73,7 @@ export const useAchievementsStore = create<AchievementsState>()(
           seen: Array.from(new Set([...state.seen, ...(ids ?? state.unlocked)])),
         })),
 
-      dismissPending: () => set((state) => ({ pending: state.pending.slice(1) })),
+      dismissPending: () => set((state) => queueToast([], state.pending)),
     }),
     {
       name: ACHIEVEMENTS_STORAGE_KEY,

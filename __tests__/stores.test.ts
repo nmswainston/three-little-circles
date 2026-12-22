@@ -14,6 +14,14 @@ import { RESORTS_BUCKET_ID } from '../src/data/constants';
 
 const entries = getAllEntries();
 
+// A find that is alone in its land completes the land and its attraction in
+// the same moment, so as a first find it earns three badges or more at once.
+// Picked by that rather than by file order, so more content can't change it.
+const landKey = (e: (typeof entries)[number]) => `${e.parkId}/${e.landId}`;
+const landSize = new Map<string, number>();
+for (const e of entries) landSize.set(landKey(e), (landSize.get(landKey(e)) ?? 0) + 1);
+const loneFind = entries.find((e) => landSize.get(landKey(e)) === 1)!;
+
 beforeAll(async () => {
   // Achievements only recompute once both stores have loaded from storage.
   await useFoundStore.persist.rehydrate();
@@ -22,7 +30,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   useFoundStore.setState({ found: {} });
-  useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [] });
+  useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [], showing: [] });
 });
 
 describe('useFoundStore', () => {
@@ -107,40 +115,85 @@ describe('computeUnlocked', () => {
 });
 
 describe('achievements react to found changes', () => {
-  it('unlocks with a timestamp, queues a toast, and stays unlocked after un-toggling', () => {
-    const id = entries[0].id;
+  it('unlocks with a timestamp, puts up a toast, and stays unlocked after un-toggling', () => {
+    const id = loneFind.id;
     useFoundStore.getState().toggleFound(id);
 
     const state = useAchievementsStore.getState();
     expect(state.isUnlocked('FIRST_FIND')).toBe(true);
     expect(typeof state.earnedAt.FIRST_FIND).toBe('number');
-    // The first entry is a one-find resort, so its land and attraction
-    // complete at the same time. FIRST_FIND is always at the front.
-    expect(state.pending[0]).toBe('FIRST_FIND');
-    expect(state.pending).toEqual(state.unlocked);
+    // The first find, its land and its attraction all land together. They
+    // share the one toast, FIRST_FIND first, with nothing waiting behind it.
+    expect(state.showing.length).toBeGreaterThanOrEqual(3);
+    expect(state.showing[0]).toBe('FIRST_FIND');
+    expect(state.showing).toEqual(state.unlocked);
+    expect(state.pending).toEqual([]);
 
     useFoundStore.getState().toggleFound(id);
     expect(useAchievementsStore.getState().isUnlocked('FIRST_FIND')).toBe(true);
   });
 
-  it('dismissPending drops the front of the queue and markSeen clears the new marker', () => {
-    useFoundStore.getState().toggleFound(entries[0].id);
-    const queued = useAchievementsStore.getState().pending.length;
-    expect(queued).toBeGreaterThan(0);
+  it('dismissPending takes down the whole toast and leaves the new marker for markSeen', () => {
+    useFoundStore.getState().toggleFound(loneFind.id);
+    expect(useAchievementsStore.getState().showing.length).toBeGreaterThan(1);
     useAchievementsStore.getState().dismissPending();
-    expect(useAchievementsStore.getState().pending).toHaveLength(queued - 1);
-    expect(useAchievementsStore.getState().pending).not.toContain('FIRST_FIND');
+    expect(useAchievementsStore.getState().showing).toEqual([]);
+    expect(useAchievementsStore.getState().pending).toEqual([]);
 
+    // A badge stays new until it is looked at, however its toast went away.
     expect(useAchievementsStore.getState().seen).toEqual([]);
     useAchievementsStore.getState().markSeen();
     expect(useAchievementsStore.getState().seen.sort()).toEqual([...useAchievementsStore.getState().unlocked].sort());
   });
 
-  it('a silent check records the unlock without queuing a toast', () => {
+  it('keeps badges earned while a toast is up for the next toast, together', () => {
+    const found = { [loneFind.id]: 1 };
+    const [front, ...rest] = computeUnlocked(found);
+    expect(rest.length).toBeGreaterThanOrEqual(2);
+
+    // Only the front badge is news at first, so it goes up on its own.
+    useAchievementsStore.setState({ unlocked: rest });
+    useFoundStore.setState({ found });
+    expect(useAchievementsStore.getState().showing).toEqual([front]);
+
+    // The rest land in two lots while that toast is still up. They wait, and
+    // the toast that is up does not change under the guest.
+    useAchievementsStore.setState({ unlocked: [front, ...rest.slice(1)] });
+    useAchievementsStore.getState().checkAchievements();
+    useAchievementsStore.setState({ unlocked: [front, rest[0]] });
+    useAchievementsStore.getState().checkAchievements();
+    expect(useAchievementsStore.getState().showing).toEqual([front]);
+    expect(useAchievementsStore.getState().pending).toEqual(rest);
+
+    // When it goes, everything that was waiting shares the next toast.
+    useAchievementsStore.getState().dismissPending();
+    expect(useAchievementsStore.getState().showing).toEqual(rest);
+    expect(useAchievementsStore.getState().pending).toEqual([]);
+
+    useAchievementsStore.getState().dismissPending();
+    expect(useAchievementsStore.getState().showing).toEqual([]);
+  });
+
+  it('gives a badge earned after the toast has gone a toast of its own', () => {
+    const found = { [loneFind.id]: 1 };
+    const [front, ...rest] = computeUnlocked(found);
+    useAchievementsStore.setState({ unlocked: rest });
+    useFoundStore.setState({ found });
+    useAchievementsStore.getState().dismissPending();
+    expect(useAchievementsStore.getState().showing).toEqual([]);
+
+    useAchievementsStore.setState({ unlocked: [front, ...rest.slice(1)] });
+    useAchievementsStore.getState().checkAchievements();
+    expect(useAchievementsStore.getState().showing).toEqual([rest[0]]);
+    expect(useAchievementsStore.getState().pending).toEqual([]);
+  });
+
+  it('a silent check records the unlock without putting up a toast', () => {
     useFoundStore.setState({ found: { [entries[0].id]: 1 } });
-    useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [] });
+    useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [], showing: [] });
     useAchievementsStore.getState().checkAchievements({ silent: true });
     expect(useAchievementsStore.getState().isUnlocked('FIRST_FIND')).toBe(true);
+    expect(useAchievementsStore.getState().showing).toEqual([]);
     expect(useAchievementsStore.getState().pending).toEqual([]);
   });
 });
