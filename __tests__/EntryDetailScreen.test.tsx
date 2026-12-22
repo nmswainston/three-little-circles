@@ -366,6 +366,16 @@ describe('EntryDetailScreen found and seen', () => {
     expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
   });
 
+  it('does not offer on a find marked on an earlier day, when "saw it today" would not be true', () => {
+    useFoundStore.setState({ found: { [entry.id]: Date.now() - 2 * 24 * 60 * 60 * 1000 } });
+    render(<EntryDetailScreen />);
+    expect(screen.getByRole('button', { name: 'Found. Tap to unmark.' })).toBeTruthy();
+    expect(screen.getByText('Nice catch. This counts toward your progress.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
+    // A guest standing in front of it again can still say so on the card.
+    expect(screen.getByRole('button', { name: 'Saw it today' })).toBeTruthy();
+  });
+
   it('does not offer in a build where reports cannot be sent', () => {
     reports.isSupabaseConfigured = false;
     render(<EntryDetailScreen />);
@@ -410,6 +420,23 @@ describe('EntryDetailScreen found and seen', () => {
     await screen.findByText("You said you couldn't find it today. Thanks.");
     expect(mockSend).toHaveBeenCalledTimes(2);
     expect(isFound()).toBe(true);
+  });
+
+  it('leaves the find unmarked when it is unmarked while the report is on its way', async () => {
+    let finish: (value: { ok: true }) => void = () => {};
+    mockSend.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(<EntryDetailScreen />);
+    markFound();
+    fireEvent.press(screen.getByRole('button', { name: TELL_OTHERS }));
+    fireEvent.press(screen.getByRole('button', { name: 'Found. Tap to unmark.' }));
+    expect(isFound()).toBe(false);
+
+    finish({ ok: true });
+    // The report still counts, and the guest's last word on found stands.
+    expect(await screen.findByText('You said you saw it today. Thanks.')).toBeTruthy();
+    expect(myReport()?.status).toBe('seen');
+    expect(isFound()).toBe(false);
+    expect(screen.getByRole('button', { name: 'Mark as found' })).toBeTruthy();
   });
 
   it('keeps the report when the find is unmarked afterwards', async () => {

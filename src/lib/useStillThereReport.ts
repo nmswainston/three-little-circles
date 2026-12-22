@@ -65,6 +65,9 @@ export function useStillThereReport(entryId: string): StillThereReport {
 
   const send = async (status: ConfirmationStatus): Promise<ReportOutcome | undefined> => {
     if (useReportsInFlight.getState().sending[entryId]) return undefined;
+    // Read at the tap, not when the answer comes back: a find the guest
+    // unmarks while the report is on its way stays the way they left it.
+    const wasFound = entryId in useFoundStore.getState().found;
     setError(undefined);
     setInFlight(entryId, status);
     let result;
@@ -82,7 +85,7 @@ export function useStillThereReport(entryId: string): StillThereReport {
     useConfirmationsStore.getState().record(entryId, status);
     // The same call the Found button makes, so progress and badges follow.
     const { found, toggleFound } = useFoundStore.getState();
-    const markedFound = status === "seen" && !(entryId in found);
+    const markedFound = status === "seen" && !wasFound && !(entryId in found);
     if (markedFound) toggleFound(entryId);
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     return { ok: true, markedFound };

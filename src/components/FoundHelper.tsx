@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { isToday } from "../lib/time";
 import { announceOnIos, useStillThereReport } from "../lib/useStillThereReport";
+import { useFoundStore } from "../store/useFoundStore";
 import { Theme, useStyles, useTheme } from "../theme/ThemeProvider";
 import { spacing, radii, text } from "../theme/tokens";
 
@@ -19,11 +21,17 @@ const TOLD_THANKS = "Thanks. That helps the next guest.";
  *
  * It only ever offers. Marking a find found stays on the phone, and a report
  * leaves it only when the guest taps to send one.
+ *
+ * The offer is for the day the find was marked. The report says "saw it
+ * today" and sets the "Last seen" line other guests read, so a find marked
+ * on an earlier trip is not asked about here. The card further down still
+ * takes a report from a guest who is standing in front of it again.
  */
 export default function FoundHelper({ entryId, found }: FoundHelperProps) {
   const t = useTheme();
   const styles = useStyles(createStyles);
   const report = useStillThereReport(entryId);
+  const foundAt = useFoundStore((s) => s.found[entryId]);
   // True once a report sent from this line has gone through, so the thanks
   // can stay up in place of the offer.
   const [told, setTold] = useState(false);
@@ -33,9 +41,10 @@ export default function FoundHelper({ entryId, found }: FoundHelperProps) {
     if (!found) setTold(false);
   }, [found]);
 
-  // Nothing to offer where a report cannot be sent, or on a find this device
-  // has already answered for. Changing an answer belongs to the card.
-  const offer = found && report.available && !report.mine;
+  // Nothing to offer where a report cannot be sent, on a find this device
+  // has already answered for, or on one marked before today. Changing an
+  // answer belongs to the card.
+  const offer = found && isToday(foundAt) && report.available && !report.mine;
   const thanked = told && report.mine?.status === "seen";
   const busy = !!report.sending;
 
