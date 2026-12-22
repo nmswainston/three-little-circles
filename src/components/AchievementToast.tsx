@@ -74,7 +74,12 @@ export default function AchievementToast() {
       toValue: HIDDEN_Y,
       duration: 220,
       useNativeDriver: Platform.OS !== 'web',
-    }).start(() => dismissPending());
+    }).start(({ finished }) => {
+      // A second tap, or the next toast coming up, cuts this slide short.
+      // Only a slide that ran to the end takes the toast down, so the toast
+      // behind is never dismissed before the guest has seen it.
+      if (finished) dismissPending();
+    });
   }, [translateY, dismissPending, reduceMotion]);
 
   // Runs once per toast: the store hands over a new list each time one goes

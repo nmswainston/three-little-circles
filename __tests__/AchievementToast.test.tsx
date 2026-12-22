@@ -1,5 +1,5 @@
 import React from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import AchievementToast, { toastCopy } from '../src/components/AchievementToast';
@@ -168,6 +168,48 @@ describe('AchievementToast', () => {
 
     wait(SHOW_MS + SLIDE_MS);
     expect(screen.toJSON()).toBeNull();
+  });
+
+  // On a phone the slide away takes a moment, and a second tap cuts the first
+  // slide short. React Native ends a slide like that as unfinished. Only one
+  // that ran to the end may take the toast down, or the toast behind is
+  // dismissed before the guest has seen it.
+  it('keeps the toast behind when the one in front is tapped twice on its way out', async () => {
+    const ends: Animated.EndCallback[] = [];
+    const timing = Animated.timing;
+    jest.spyOn(Animated, 'timing').mockImplementation((value, config) => {
+      // The confetti runs on timings too. The slide away is the one that ends
+      // above the screen, and here it is held until the test ends it.
+      if (typeof config.toValue !== 'number' || config.toValue >= 0) return timing(value, config);
+      return {
+        start: (end?: Animated.EndCallback) => {
+          if (end) ends.push(end);
+        },
+        stop: () => {},
+        reset: () => {},
+      } as Animated.CompositeAnimation;
+    });
+    await renderToast();
+    earn(['FIRST_FIND', 'LAND_COMPLETE'], ['EASTER_EGG']);
+
+    fireEvent.press(screen.getByRole('button'));
+    fireEvent.press(screen.getByRole('button'));
+    expect(ends).toHaveLength(2);
+
+    // The first slide is cut short by the second: nothing changes yet.
+    act(() => {
+      ends[0]({ finished: false });
+    });
+    expect(screen.getByText('2 badges unlocked')).toBeTruthy();
+    expect(useAchievementsStore.getState().showing).toEqual(['FIRST_FIND', 'LAND_COMPLETE']);
+
+    // The second runs to the end and the badge that was waiting comes up.
+    act(() => {
+      ends[1]({ finished: true });
+    });
+    expect(screen.getByText(surprise.title)).toBeTruthy();
+    expect(useAchievementsStore.getState().showing).toEqual(['EASTER_EGG']);
+    expect(useAchievementsStore.getState().pending).toEqual([]);
   });
 
   it('comes and goes without sliding when reduced motion is on', async () => {
