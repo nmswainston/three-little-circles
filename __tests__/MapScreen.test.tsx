@@ -2,11 +2,12 @@ import React from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import MapScreen from '../src/screens/MapScreen';
+import EntryCard from '../src/components/EntryCard';
 import { getAllEntries, getParksSummary } from '../src/data/query';
 import { groupBySpot, sortByDistance, Spot, spotKey, WALKING_RANGE_METERS } from '../src/lib/geo';
 import { describeSpot } from '../src/lib/spots';
 import { useFoundStore } from '../src/store/useFoundStore';
-import { challengeEntries, getChallenge } from '../src/data/challenges';
+import { challengeEntries, getChallenge, getChallenges, sharedParkId } from '../src/data/challenges';
 
 const mockNavigate = jest.fn();
 const mockSetParams = jest.fn();
@@ -53,6 +54,15 @@ function markerAt(spot: Spot<(typeof pinned)[number]>) {
 }
 
 const foundAll = (entries: typeof pinned) => Object.fromEntries(entries.map((e) => [e.id, 1]));
+
+/** Ids of the entry cards under the map, in render order. */
+function listedIds() {
+  return screen.UNSAFE_getAllByType(EntryCard).map((card) => card.props.entry.id as string);
+}
+
+/** The park, land and attraction line a card shows when it is asked to say where it is. */
+const placeLine = (entry: (typeof pinned)[number]) =>
+  [entry.display?.parkName, entry.display?.landName, entry.display?.attractionName].filter(Boolean).join(' · ');
 
 /** Accessibility labels of the entry cards under the map, in render order. */
 function cardLabels() {
@@ -162,6 +172,11 @@ describe('MapScreen pins that hold several finds', () => {
     expect(screen.getByText(copy.detail)).toBeTruthy();
     expect(screen.queryByText(new RegExp(`^${pinned.length} finds on`))).toBeNull();
     expect(announce).toHaveBeenCalledWith(expect.stringContaining(copy.title));
+    // The rows are this pin's finds and nothing else, in the order they came.
+    // The list is virtualized, so only the first few are mounted.
+    const listed = listedIds();
+    expect(listed.length).toBeGreaterThan(1);
+    expect(listed).toEqual(shared.items.slice(0, listed.length).map((e) => e.id));
 
     // Each row opens its find, as the other lists under the map do.
     fireEvent.press(screen.getAllByText(title(shared.items[0]))[0]);
@@ -171,6 +186,28 @@ describe('MapScreen pins that hold several finds', () => {
     expect(screen.queryByRole('header', { name: copy.title })).toBeNull();
     expect(screen.getByText(new RegExp(`^${pinned.length} finds on`))).toBeTruthy();
     announce.mockRestore();
+  });
+
+  it('says where each find is only when the header does not already name the attraction', () => {
+    // The header of the busiest pin names its attraction, so its rows skip the place line.
+    expect(copy.oneAttraction).toBe(true);
+    renderPark();
+    fireEvent(markerAt(shared), 'calloutPress');
+    expect(screen.queryByText(placeLine(shared.items[0]))).toBeNull();
+    screen.unmount();
+
+    // A pin whose finds belong to different attractions is named for the land,
+    // so each row says which attraction it is in.
+    const byPark = parks.map((p) => groupBySpot(getAllEntries().filter((e) => e.parkId === p.parkId)));
+    const mixed = byPark.flat().find((s) => s.items.length > 1 && !describeSpot(s.items, 0).oneAttraction)!;
+    expect(mixed).toBeDefined();
+    const mixedPark = parks.find((p) => p.parkId === mixed.items[0].parkId)!;
+    render(<MapScreen />);
+    if (mixedPark.parkId !== parks[0].parkId) fireEvent.press(screen.getByText(mixedPark.parkName));
+    fireEvent(markerAt(mixed), 'calloutPress');
+    expect(screen.getByRole('header', { name: describeSpot(mixed.items, 0).title })).toBeTruthy();
+    expect(listedIds()).toEqual(mixed.items.slice(0, listedIds().length).map((e) => e.id));
+    expect(screen.getAllByText(placeLine(mixed.items[0])).length).toBeGreaterThan(0);
   });
 
   it('puts the list away when another park is picked', () => {
@@ -202,6 +239,8 @@ describe('MapScreen opened from a find', () => {
   });
   afterEach(() => {
     jest.useRealTimers();
+    // One test below gives setParams something to do; the rest expect it idle.
+    mockSetParams.mockReset();
   });
 
   it("selects the pin that holds the find, opens its label, and lists what shares it", () => {
@@ -222,6 +261,28 @@ describe('MapScreen opened from a find', () => {
     fireEvent.press(screen.getByRole('button', { name: CLOSE_SPOT }));
     expect(mockSetParams).toHaveBeenCalledWith({ focusEntryId: undefined });
     expect(screen.queryByRole('header', { name: copy.title })).toBeNull();
+  });
+
+  it('brings the pin of a find back when "See on map" is asked again after another pin was opened', () => {
+    // The navigator keeps a param until something changes it. Stand in for
+    // that here, so asking twice for one find looks the way it does in the app.
+    mockSetParams.mockImplementation((next: typeof mockRouteParams) => {
+      mockRouteParams = { ...mockRouteParams, ...next };
+    });
+    const entry = shared.items[0];
+    const other = spots.find((s) => s.items.length > 1 && s.key !== shared.key)!;
+    expect(other).toBeDefined();
+    mockRouteParams = { focusEntryId: entry.id };
+    render(<MapScreen />);
+    expect(listedIds()[0]).toBe(entry.id);
+
+    fireEvent(markerAt(other), 'calloutPress');
+    expect(listedIds()[0]).toBe(other.items[0].id);
+
+    // Back on the find, "See on map" again: the same request as before.
+    mockRouteParams = { ...mockRouteParams, focusEntryId: entry.id };
+    screen.rerender(<MapScreen />);
+    expect(listedIds()[0]).toBe(entry.id);
   });
 
   it('opens the label of a find with a pin to itself and lists nothing extra', () => {
@@ -265,6 +326,33 @@ describe('MapScreen for a challenge', () => {
     }
     expect(screen.getByText(walts.title)).toBeTruthy();
     expect(screen.getByLabelText(new RegExp(`^Showing the ${walts.title} challenge. 1 of ${theirs.length} found`))).toBeTruthy();
+  });
+
+  it("lists only the challenge's finds on a shared pin", () => {
+    // A challenge with two of its finds on one pin, at a spot that also holds
+    // finds the challenge does not ask for.
+    const everySpot = groupBySpot(getAllEntries());
+    const pick = getChallenges()
+      .map((challenge) => {
+        const spot = groupBySpot(challengeEntries(challenge)).find(
+          (s) => s.items.length > 1 && everySpot.find((all) => all.key === s.key)!.items.length > s.items.length
+        );
+        return spot ? { challenge, spot } : undefined;
+      })
+      .find((found) => found !== undefined)!;
+    expect(pick).toBeDefined();
+    // The challenge opens in its own park when its finds share one, else on every park.
+    const inView = challengeEntries(pick.challenge).filter(
+      (e) => !sharedParkId(challengeEntries(pick.challenge)) || e.parkId === sharedParkId(challengeEntries(pick.challenge))
+    );
+    const spot = groupBySpot(inView).find((s) => s.key === pick.spot.key)!;
+
+    mockRouteParams = { challengeId: pick.challenge.id };
+    render(<MapScreen />);
+    fireEvent(markerAt(spot), 'calloutPress');
+    expect(screen.getByText(describeSpot(spot.items, 0).detail)).toBeTruthy();
+    expect(listedIds()).toEqual(spot.items.map((e) => e.id).slice(0, listedIds().length));
+    expect(listedIds().length).toBeGreaterThan(1);
   });
 
   it('clears the filter from the banner or by picking a park', () => {

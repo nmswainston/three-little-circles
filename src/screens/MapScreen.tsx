@@ -222,9 +222,18 @@ export default function MapScreen() {
   // When the header already names the attraction, the cards skip the place line.
   const renderSpotEntry = useCallback<ListRenderItem<HiddenMickeyEntry>>(({ item }) => <EntryCard entry={item} />, []);
 
+  // A "See on map" request is spent once the guest opens or closes a pin's
+  // list themselves. The navigator keeps the param until it is cleared, and a
+  // param that has not changed does nothing, so without this, asking for the
+  // same find again would leave whatever list was showing.
+  const dropFocusRequest = () => {
+    if (focusEntryId) navigation.setParams({ focusEntryId: undefined });
+  };
+
   // A shared pin's label cannot open one find, so it lists them under the map.
   const openSpot = (spot: Spot<HiddenMickeyEntry>) => {
     setSelectedSpotKey(spot.key);
+    dropFocusRequest();
     const copy = describeSpot(spot.items, spot.items.filter((e) => e.id in found).length);
     // The list appears away from the pin that was pressed. The count in its
     // header is a live region, which Android reads on its own. iOS has no
@@ -233,11 +242,9 @@ export default function MapScreen() {
       AccessibilityInfo.announceForAccessibility(`${copy.title}, ${copy.detail}. Listed under the map.`);
     }
   };
-  // Closing also drops a "See on map" request, so asking for the same find
-  // again brings the list back.
   const closeSpot = () => {
     setSelectedSpotKey(undefined);
-    if (focusEntryId) navigation.setParams({ focusEntryId: undefined });
+    dropFocusRequest();
   };
   const [mapReady, setMapReady] = useState(false);
 
