@@ -13,6 +13,7 @@ import {
 } from "@expo-google-fonts/nunito";
 import AppNavigator from "./src/navigation/AppNavigator";
 import AchievementToast from "./src/components/AchievementToast";
+import ErrorBoundary from "./src/components/ErrorBoundary";
 import Onboarding from "./src/components/Onboarding";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
 import { releaseFocusFromHiddenScreens } from "./src/lib/webFocus";
@@ -82,11 +83,14 @@ function Root() {
   return (
     <View style={[styles.container, { backgroundColor: t.colors.background }]}>
       <StatusBar style={t.dark ? "light" : "dark"} />
-      <NavigationContainer theme={navigationTheme}>
-        <AppNavigator />
-      </NavigationContainer>
-      <AchievementToast />
-      <Onboarding />
+      {/* A screen that throws shows a way back instead of closing the app. */}
+      <ErrorBoundary>
+        <NavigationContainer theme={navigationTheme}>
+          <AppNavigator />
+        </NavigationContainer>
+        <AchievementToast />
+        <Onboarding />
+      </ErrorBoundary>
     </View>
   );
 }
