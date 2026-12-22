@@ -144,6 +144,9 @@ describe('achievement toast', () => {
 
   async function earn(showing: string[]) {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    // The test setup already stubs this call, so the spy arrives holding every
+    // announcement made earlier in the file. Count from here.
+    announce.mockClear();
     render(<AchievementToast />);
     await act(async () => {});
     act(() => {
