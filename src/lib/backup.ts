@@ -53,7 +53,7 @@ const isTimestamp = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0;
 const isNonEmptyString = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 
-function cleanFound(value: unknown): Record<string, number> {
+export function cleanFound(value: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!isRecord(value)) return out;
   for (const [id, at] of Object.entries(value)) {
@@ -62,12 +62,12 @@ function cleanFound(value: unknown): Record<string, number> {
   return out;
 }
 
-function cleanIds(value: unknown): string[] {
+export function cleanIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return Array.from(new Set(value.filter(isNonEmptyString)));
 }
 
-function cleanAchievements(value: unknown): BackupAchievements {
+export function cleanAchievements(value: unknown): BackupAchievements {
   const record = isRecord(value) ? value : {};
   return { unlocked: cleanIds(record.unlocked), earnedAt: cleanFound(record.earnedAt), seen: cleanIds(record.seen) };
 }
@@ -82,7 +82,7 @@ function cleanSettings(value: unknown, fallback?: BackupSettings): BackupSetting
   return { appearance, mapType, hideFound, hintMode };
 }
 
-function cleanReports(value: unknown): BackupReports {
+export function cleanReports(value: unknown): BackupReports {
   const out: BackupReports = {};
   if (!isRecord(value)) return out;
   for (const [id, report] of Object.entries(value)) {
