@@ -1,7 +1,10 @@
+import fs from 'fs';
+import path from 'path';
 import React from 'react';
-import { Linking } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, Linking } from 'react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import ProfileScreen from '../src/screens/ProfileScreen';
+import { PRIVACY_POLICY_URL } from '../src/lib/links';
 import { computeUnlocked, getAchievement, useAchievementsStore, visibleBadges } from '../src/store/useAchievementsStore';
 import { getAllEntries } from '../src/data/query';
 import { getChallenges } from '../src/data/challenges';
@@ -124,5 +127,40 @@ describe('ProfileScreen feedback', () => {
     expect(url.startsWith('mailto:beta@example.com?subject=')).toBe(true);
     expect(decodeURIComponent(url)).toContain('Three Little Circles feedback');
     openURL.mockRestore();
+  });
+});
+
+describe('ProfileScreen privacy policy', () => {
+  it('opens the hosted privacy policy from About', () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    render(<ProfileScreen />);
+
+    fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
+    openURL.mockRestore();
+  });
+
+  it('shows the address when no browser will open it', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    render(<ProfileScreen />);
+
+    fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(alert.mock.calls[0][1]).toContain(PRIVACY_POLICY_URL);
+    openURL.mockRestore();
+    alert.mockRestore();
+  });
+
+  // The stores ask for the same policy on the listing and inside the app, so
+  // the link, the page it serves, and the store guides have to agree.
+  it('points at the page in docs/ that the store guides list', () => {
+    const root = path.join(__dirname, '..');
+    expect(PRIVACY_POLICY_URL.endsWith('/privacy.html')).toBe(true);
+    expect(fs.existsSync(path.join(root, 'docs', 'privacy.html'))).toBe(true);
+    for (const guide of ['TESTFLIGHT.md', 'PLAY_STORE.md']) {
+      expect(fs.readFileSync(path.join(root, guide), 'utf8')).toContain(PRIVACY_POLICY_URL);
+    }
   });
 });

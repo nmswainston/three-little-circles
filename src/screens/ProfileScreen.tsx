@@ -11,6 +11,7 @@ import { labelOrFallback } from "../data/labels";
 import { progressShareText, shareText } from "../lib/share";
 import { backupToText } from "../lib/backup";
 import { currentFeedbackContext, feedbackEmail, feedbackMailto } from "../lib/feedback";
+import { PRIVACY_POLICY_URL } from "../lib/links";
 import { exportBackup } from "../store/backup";
 import { confirm, notify } from "../lib/notify";
 import { useFoundStore } from "../store/useFoundStore";
@@ -177,6 +178,14 @@ export default function ProfileScreen() {
     if (!email) return;
     Linking.openURL(feedbackMailto(email, currentFeedbackContext())).catch(() =>
       notify("Couldn't open your mail app", `Send your notes to ${email}.`)
+    );
+  };
+
+  // The policy opens in the phone's browser. If nothing will open it, show
+  // the address so it can still be typed in by hand.
+  const handlePrivacy = () => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() =>
+      notify("Couldn't open your browser", `The privacy policy is at ${PRIVACY_POLICY_URL}`)
     );
   };
 
@@ -456,6 +465,16 @@ export default function ProfileScreen() {
             <View style={styles.aboutCard}>
               <Disclaimer />
             </View>
+            <Pressable
+              onPress={handlePrivacy}
+              accessibilityRole="link"
+              accessibilityLabel="Privacy policy"
+              accessibilityHint="Opens in your browser"
+              hitSlop={8}
+              style={styles.introLink}
+            >
+              <Text style={styles.introLinkText}>Privacy policy</Text>
+            </Pressable>
             <Pressable onPress={() => setOnboarded(false)} accessibilityRole="button" hitSlop={8} style={styles.introLink}>
               <Text style={styles.introLinkText}>Show the intro again</Text>
             </Pressable>
