@@ -324,7 +324,7 @@ function EntryDetailContent() {
             onRevealAll={() => setRevealed(steps.length)}
             accent={palette.accent}
             onAccent={palette.onAccent}
-            note="One hint at a time. You can turn hints off on Profile."
+            note="One hint at a time. You can turn hints off in Settings, on the Profile tab."
           />
 
           <FoundButton found={found} onToggle={() => toggleFound(entryId)} />

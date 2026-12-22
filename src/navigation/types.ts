@@ -17,6 +17,8 @@ export type RootStackParamList = {
    */
   Map: { focusEntryId?: string; challengeId?: string; locate?: boolean } | undefined;
   Profile: undefined;
+  /** Appearance, hints, the unlock, backup and About. Opened from the gear on Profile. */
+  Settings: undefined;
   /** tab opens on Challenges instead of Badges */
   Badges: { tab?: "badges" | "challenges" } | undefined;
   ChallengeDetail: { challengeId: string };

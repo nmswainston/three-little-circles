@@ -47,7 +47,7 @@ describe('Onboarding', () => {
     expect(screen.queryByText(FIRST_TITLE)).toBeNull();
   });
 
-  it('comes back when the flag is cleared from Profile', () => {
+  it('comes back when the flag is cleared from Settings', () => {
     useSettingsStore.setState({ onboarded: true });
     render(<Onboarding />);
     expect(screen.queryByText(FIRST_TITLE)).toBeNull();

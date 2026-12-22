@@ -1,6 +1,6 @@
-import React, { ReactNode, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import StatusBarScrim, { useScrolledPast } from "../components/layout/StatusBarScrim";
-import { ScrollView, StyleSheet, View, Text, Pressable, Switch, Linking } from "react-native";
+import { ScrollView, StyleSheet, View, Text, Pressable } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,11 +9,7 @@ import { getAllEntries, getEntryById } from "../data/query";
 import { getDestinationSummaries } from "../data/destinations";
 import { labelOrFallback } from "../data/labels";
 import { progressShareText, shareText } from "../lib/share";
-import { backupToText } from "../lib/backup";
-import { currentFeedbackContext, feedbackEmail, feedbackMailto } from "../lib/feedback";
-import { PRIVACY_POLICY_URL } from "../lib/links";
-import { exportBackup } from "../store/backup";
-import { confirm, notify } from "../lib/notify";
+import { notify } from "../lib/notify";
 import { useFoundStore } from "../store/useFoundStore";
 import {
   useAchievementsStore,
@@ -24,33 +20,24 @@ import {
   visibleBadges,
   Achievement,
 } from "../store/useAchievementsStore";
-import { useSettingsStore, Appearance } from "../store/useSettingsStore";
 import { Theme, useStyles, useTheme } from "../theme/ThemeProvider";
 import { spacing, radii, text } from "../theme/tokens";
 import PageHeader from "../components/layout/PageHeader";
+import Section from "../components/layout/Section";
 import ProgressRing from "../components/ui/ProgressRing";
 import { MAX_SCALE, useScaledSize } from "../lib/useScaledSize";
-import Chip from "../components/ui/Chip";
 import Badge from "../components/ui/Badge";
+import InfoCard from "../components/ui/InfoCard";
+import PillButton from "../components/ui/PillButton";
 import AchievementSheet from "../components/AchievementSheet";
 import BadgeProgressRow from "../components/BadgeProgressRow";
 import ChallengeCard from "../components/ChallengeCard";
 import { challengeAchievementId } from "../data/achievements";
 import { challengeStatus, getChallenges } from "../data/challenges";
 import { useChallengeProgress } from "../store/useChallengeProgress";
-import Disclaimer from "../components/Disclaimer";
-import UnlockCard from "../components/UnlockCard";
-import { isUnlockEnabled } from "../lib/unlock";
-import { formatBuildInfo, readBuildInfo } from "../lib/buildInfo";
 
 const RECENT_BADGES = 3;
 const PROFILE_CHALLENGES = 3;
-
-const APPEARANCE_OPTIONS: { value: Appearance; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "day", label: "Day" },
-  { value: "night", label: "Night" },
-];
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -62,18 +49,12 @@ export default function ProfileScreen() {
   const navigation = useNavigation<NavigationProp>();
 
   const found = useFoundStore((s) => s.found);
-  const clearAll = useFoundStore((s) => s.clearAll);
   const unlocked = useAchievementsStore((s) => s.unlocked);
   const seen = useAchievementsStore((s) => s.seen);
   const earnedAt = useAchievementsStore((s) => s.earnedAt);
   const markSeen = useAchievementsStore((s) => s.markSeen);
-  const appearance = useSettingsStore((s) => s.appearance);
-  const hintMode = useSettingsStore((s) => s.hintMode);
-  const setHintMode = useSettingsStore((s) => s.setHintMode);
-  const setOnboarded = useSettingsStore((s) => s.setOnboarded);
 
   const achievements = useMemo(() => getAchievements(), []);
-  const buildLine = useMemo(() => formatBuildInfo(readBuildInfo()), []);
   const badgeProgress = useBadgeProgress();
   const unseen = useMemo(() => new Set(unlocked.filter((id) => !seen.includes(id))), [unlocked, seen]);
   const [selected, setSelected] = useState<Achievement | undefined>();
@@ -121,7 +102,6 @@ export default function ProfileScreen() {
     const fresh = levelsOf(achievement).filter((id) => unseen.has(id));
     if (fresh.length > 0) markSeen(fresh);
   };
-  const setAppearance = useSettingsStore((s) => s.setAppearance);
 
   const entries = useMemo(() => getAllEntries(), []);
   const total = entries.length;
@@ -153,42 +133,6 @@ export default function ProfileScreen() {
     else if (outcome === "unavailable") notify("Couldn't share", "Sharing isn't available here.");
   };
 
-  const handleExport = async () => {
-    let text: string;
-    try {
-      text = backupToText(exportBackup());
-    } catch (error) {
-      notify("Still loading", error instanceof Error ? error.message : "Try again in a moment.");
-      return;
-    }
-    const outcome = await shareText(text, "Three Little Circles backup");
-    if (outcome === "copied") notify("Copied", "Your backup is on the clipboard. Paste it somewhere you can reach from your other phone.");
-    else if (outcome === "unavailable") notify("Couldn't share", "Sharing isn't available here.");
-  };
-
-  const handleReset = () => {
-    confirm("Reset progress", "Clear all your found marks? This cannot be undone.", clearAll, "Clear");
-  };
-
-  // Only builds with an address get the section. If the mail app will not
-  // open (no account set up, or a platform without one), show the address
-  // so the notes can still be sent by hand.
-  const email = feedbackEmail();
-  const handleFeedback = () => {
-    if (!email) return;
-    Linking.openURL(feedbackMailto(email, currentFeedbackContext())).catch(() =>
-      notify("Couldn't open your mail app", `Send your notes to ${email}.`)
-    );
-  };
-
-  // The policy opens in the phone's browser. If nothing will open it, show
-  // the address so it can still be typed in by hand.
-  const handlePrivacy = () => {
-    Linking.openURL(PRIVACY_POLICY_URL).catch(() =>
-      notify("Couldn't open your browser", `The privacy policy is at ${PRIVACY_POLICY_URL}`)
-    );
-  };
-
   return (
     <View style={styles.screen}>
       <StatusBarScrim visible={scrolled} />
@@ -198,7 +142,21 @@ export default function ProfileScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        <PageHeader title="Profile" subtitle="What you've noticed." />
+        <PageHeader
+          title="Profile"
+          subtitle="What you've noticed."
+          action={
+            <Pressable
+              onPress={() => navigation.navigate("Settings")}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={8}
+              style={({ pressed }) => [styles.settingsButton, pressed && styles.badgePressed]}
+            >
+              <Ionicons name="settings-outline" size={24} color={t.colors.text} />
+            </Pressable>
+          }
+        />
 
         <View style={styles.body}>
           <View
@@ -357,137 +315,14 @@ export default function ProfileScreen() {
             </View>
           </Section>
 
-          <Section title="Appearance">
-            <View style={styles.chipRow}>
-              {APPEARANCE_OPTIONS.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={option.label}
-                  selected={appearance === option.value}
-                  onPress={() => setAppearance(option.value)}
-                />
-              ))}
-            </View>
-            <Text style={styles.caption}>System follows your device setting.</Text>
-          </Section>
-
-          <Section title="Hunting">
-            <View style={styles.settingRow}>
-              <View style={styles.settingText}>
-                <Text style={styles.settingTitle}>Hints one at a time</Text>
-                <Text style={styles.caption}>
-                  Where-to-look shows the scene, then the tip and the exact spot one tap at a time, and the full note
-                  waits for the last hint. Off shows everything at once.
-                </Text>
-              </View>
-              <Switch
-                value={hintMode}
-                onValueChange={setHintMode}
-                trackColor={{ false: t.colors.track, true: t.colors.primary }}
-                thumbColor={t.colors.surface}
-                accessibilityLabel="Hints one at a time"
-              />
-            </View>
-          </Section>
-
-          <Section title="Backup">
-            <View style={styles.aboutCard}>
-              <Text style={styles.communityBody}>
-                Moving to a new phone? Export makes a message to send yourself. Import reads it back, and shows what's in
-                it before anything changes.
-              </Text>
-              <View style={styles.backupRow}>
-                <Pressable
-                  onPress={() => handleExport().catch(() => {})}
-                  accessibilityRole="button"
-                  accessibilityLabel="Export a backup"
-                  style={({ pressed }) => [styles.suggestButton, pressed && styles.badgePressed]}
-                >
-                  <Ionicons name="arrow-up-circle-outline" size={20} color={t.colors.onInk} />
-                  <Text style={styles.suggestButtonText}>Export</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => navigation.navigate("ImportProgress")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Import a backup"
-                  style={({ pressed }) => [styles.backupSecondary, pressed && styles.badgePressed]}
-                >
-                  <Ionicons name="arrow-down-circle-outline" size={20} color={t.colors.text} />
-                  <Text style={styles.backupSecondaryText}>Import</Text>
-                </Pressable>
-              </View>
-            </View>
-          </Section>
-
-          {isUnlockEnabled() && (
-            <Section title="Parks">
-              <UnlockCard />
-            </Section>
-          )}
-
           <Section title="Community">
-            <View style={styles.aboutCard}>
-              <Text style={styles.communityBody}>
-                Spotted a Hidden Mickey we don't have? Send it in and a person will check it before it's added.
-              </Text>
-              <Pressable
+            <InfoCard body="Spotted a Hidden Mickey we don't have? Send it in and a person will check it before it's added.">
+              <PillButton
+                label="Suggest a find"
+                icon="add-circle-outline"
                 onPress={() => navigation.navigate("SubmitSighting", undefined)}
-                accessibilityRole="button"
-                accessibilityLabel="Suggest a find"
-                style={({ pressed }) => [styles.suggestButton, pressed && styles.badgePressed]}
-              >
-                <Ionicons name="add-circle-outline" size={20} color={t.colors.onInk} />
-                <Text style={styles.suggestButtonText}>Suggest a find</Text>
-              </Pressable>
-            </View>
-          </Section>
-
-          {email && (
-            <Section title="Feedback">
-              <View style={styles.aboutCard}>
-                <Text style={styles.communityBody}>
-                  Something confusing, wrong, or broken? Tell us. Confusing counts as much as broken.
-                </Text>
-                <Pressable
-                  onPress={handleFeedback}
-                  accessibilityRole="button"
-                  accessibilityLabel="Send feedback"
-                  style={({ pressed }) => [styles.suggestButton, pressed && styles.badgePressed]}
-                >
-                  <Ionicons name="mail-outline" size={20} color={t.colors.onInk} />
-                  <Text style={styles.suggestButtonText}>Send feedback</Text>
-                </Pressable>
-              </View>
-            </Section>
-          )}
-
-          <Section title="About">
-            <View style={styles.aboutCard}>
-              <Disclaimer />
-            </View>
-            <Pressable
-              onPress={handlePrivacy}
-              accessibilityRole="link"
-              accessibilityLabel="Privacy policy"
-              accessibilityHint="Opens in your browser"
-              hitSlop={8}
-              style={styles.introLink}
-            >
-              <Text style={styles.introLinkText}>Privacy policy</Text>
-            </Pressable>
-            <Pressable onPress={() => setOnboarded(false)} accessibilityRole="button" hitSlop={8} style={styles.introLink}>
-              <Text style={styles.introLinkText}>Show the intro again</Text>
-            </Pressable>
-            {foundCount > 0 && (
-              <Pressable onPress={handleReset} accessibilityRole="button" style={styles.resetButton}>
-                <Text style={styles.resetText}>Reset found progress</Text>
-              </Pressable>
-            )}
-            {buildLine ? (
-              <Text style={styles.buildLine} selectable accessibilityLabel={`App ${buildLine}`}>
-                {buildLine}
-              </Text>
-            ) : null}
+              />
+            </InfoCard>
           </Section>
         </View>
       </ScrollView>
@@ -499,18 +334,6 @@ export default function ProfileScreen() {
         progress={selected ? badgeProgress[selected.id] : undefined}
         onClose={() => setSelected(undefined)}
       />
-    </View>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const styles = useStyles(createStyles);
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
     </View>
   );
 }
@@ -528,6 +351,17 @@ const createStyles = (t: Theme) =>
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.xs,
       gap: spacing.md,
+    },
+    // A full-size tap target that stays inside the title's line, so the
+    // subtitle sits where it does on the other tabs. The negative right margin
+    // lines the gear itself up with the edge of the cards below.
+    settingsButton: {
+      width: 44,
+      height: 44,
+      marginVertical: -2,
+      marginRight: -10,
+      alignItems: "center",
+      justifyContent: "center",
     },
     hero: {
       flexDirection: "row",
@@ -582,30 +416,6 @@ const createStyles = (t: Theme) =>
       ...text.meta,
       color: t.colors.text,
     },
-    section: {
-      gap: spacing.sm,
-    },
-    backupRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.sm + 2,
-    },
-    backupSecondary: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.sm - 2,
-      minHeight: 44,
-      paddingHorizontal: spacing.md + 2,
-      borderRadius: radii.full,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.controlBorder,
-    },
-    backupSecondaryText: {
-      ...text.chip,
-      fontSize: 15,
-      color: t.colors.text,
-    },
     shareButton: {
       flexDirection: "row",
       alignItems: "center",
@@ -620,26 +430,6 @@ const createStyles = (t: Theme) =>
     shareButtonText: {
       ...text.chip,
       fontSize: 15,
-      color: t.colors.text,
-    },
-    settingRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.md,
-      backgroundColor: t.colors.surface,
-      borderRadius: radii.md,
-      padding: spacing.md,
-    },
-    settingText: {
-      flex: 1,
-      gap: 2,
-    },
-    settingTitle: {
-      ...text.itemTitle,
-      color: t.colors.text,
-    },
-    sectionTitle: {
-      ...text.sectionTitle,
       color: t.colors.text,
     },
     listCard: {
@@ -722,67 +512,8 @@ const createStyles = (t: Theme) =>
       color: t.colors.text,
       textAlign: "center",
     },
-    chipRow: {
-      flexDirection: "row",
-      gap: spacing.sm,
-    },
     caption: {
       ...text.bodySmall,
       color: t.colors.textMuted,
-    },
-    buildLine: {
-      ...text.bodySmall,
-      color: t.colors.textMuted,
-      textAlign: "center",
-      marginTop: spacing.sm,
-    },
-    aboutCard: {
-      backgroundColor: t.colors.surface,
-      borderRadius: radii.md,
-      padding: spacing.md,
-      gap: spacing.sm + 2,
-    },
-    communityBody: {
-      ...text.bodySmall,
-      color: t.colors.textSecondary,
-    },
-    suggestButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      gap: spacing.sm - 2,
-      minHeight: 44,
-      paddingHorizontal: spacing.md + 2,
-      borderRadius: radii.full,
-      backgroundColor: t.colors.ink,
-    },
-    suggestButtonText: {
-      ...text.chip,
-      fontSize: 15,
-      color: t.colors.onInk,
-    },
-    introLink: {
-      alignSelf: "flex-start",
-      minHeight: 44,
-      justifyContent: "center",
-    },
-    introLinkText: {
-      ...text.meta,
-      color: t.colors.textSecondary,
-      textDecorationLine: "underline",
-    },
-    resetButton: {
-      alignSelf: "flex-start",
-      minHeight: 44,
-      paddingHorizontal: spacing.md + 4,
-      borderRadius: radii.full,
-      borderWidth: 2,
-      borderColor: t.colors.error,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    resetText: {
-      ...text.chip,
-      color: t.colors.error,
     },
   });

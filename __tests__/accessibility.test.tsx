@@ -1,20 +1,28 @@
 import React from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import TabBar from '../src/components/layout/TabBar';
 import Chip from '../src/components/ui/Chip';
 import EntryRow from '../src/components/EntryRow';
 import StillThereCard from '../src/components/StillThereCard';
+import ProfileScreen from '../src/screens/ProfileScreen';
+import SettingsScreen from '../src/screens/SettingsScreen';
 import { getAllEntries } from '../src/data/query';
 import { isConfirmed } from '../src/data/confirmations';
 import { useAchievementsStore } from '../src/store/useAchievementsStore';
 import { useConfirmationsStore } from '../src/store/useConfirmationsStore';
 import { useFoundStore } from '../src/store/useFoundStore';
+import { useSettingsStore } from '../src/store/useSettingsStore';
 
 const mockSend = jest.fn();
 jest.mock('../src/lib/confirm', () => ({
   sendConfirmation: (...args: unknown[]) => mockSend(...args),
+}));
+
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: mockNavigate, goBack: jest.fn() }),
 }));
 
 /** A tab bar with the three real routes and the first one focused. */
@@ -38,6 +46,7 @@ beforeAll(async () => {
   await useAchievementsStore.persist.rehydrate();
   await useConfirmationsStore.persist.rehydrate();
   await useFoundStore.persist.rehydrate();
+  await useSettingsStore.persist.rehydrate();
 });
 
 beforeEach(() => {
@@ -45,6 +54,8 @@ beforeEach(() => {
   useAchievementsStore.setState({ unlocked: [], seen: [] });
   useConfirmationsStore.setState({ reported: {} });
   useFoundStore.setState({ found: {} });
+  delete process.env.EXPO_PUBLIC_FEEDBACK_EMAIL;
+  delete process.env.EXPO_PUBLIC_UNLOCK_ENABLED;
 });
 
 describe('tab bar', () => {
@@ -126,5 +137,98 @@ describe('still there card', () => {
 
     finish({ ok: true });
     expect(await screen.findByText(/you couldn't find it/)).toBeTruthy();
+  });
+});
+
+describe('settings', () => {
+  /** The height a finger gets: a fixed height, or the least the control can be. */
+  const tapHeight = (node: { props: { style?: unknown } }) => {
+    const style = StyleSheet.flatten(node.props.style as never) as { height?: number; minHeight?: number };
+    return style.height ?? style.minHeight ?? 0;
+  };
+
+  it('opens from a labelled gear on Profile with a full-size touch target', () => {
+    render(<ProfileScreen />);
+    const gear = screen.getByRole('button', { name: 'Settings' });
+    const style = StyleSheet.flatten(gear.props.style);
+    expect(style.width).toBeGreaterThanOrEqual(44);
+    expect(style.height).toBeGreaterThanOrEqual(44);
+
+    fireEvent.press(gear);
+    expect(mockNavigate).toHaveBeenCalledWith('Settings');
+  });
+
+  it('reads the page title before the gear, so the screen is named first', () => {
+    render(<ProfileScreen />);
+    const title = screen.getByRole('header', { name: 'Profile' });
+    const gear = screen.getByRole('button', { name: 'Settings' });
+    const inReadingOrder = screen.getAllByRole(/^(header|button)$/);
+    expect(inReadingOrder.indexOf(title)).toBe(0);
+    expect(inReadingOrder.indexOf(gear)).toBe(1);
+  });
+
+  describe('screen', () => {
+    beforeEach(() => {
+      // Everything optional switched on, so every control is on the page.
+      process.env.EXPO_PUBLIC_FEEDBACK_EMAIL = 'beta@example.com';
+      process.env.EXPO_PUBLIC_UNLOCK_ENABLED = 'true';
+      useFoundStore.setState({ found: { [getAllEntries()[0].id]: 1 } });
+    });
+
+    it('has a labelled Back button and a heading for the page and each section', () => {
+      render(<SettingsScreen />);
+      expect(tapHeight(screen.getByRole('button', { name: 'Back' }))).toBeGreaterThanOrEqual(44);
+      for (const name of ['Settings', 'Appearance', 'Hunting', 'Purchases', 'Backup', 'Feedback', 'About']) {
+        expect(screen.getByRole('header', { name })).toBeTruthy();
+      }
+    });
+
+    it('gives every control a name a screen reader can say', () => {
+      render(<SettingsScreen />);
+      const names = [
+        'Back',
+        'System',
+        'Day',
+        'Night',
+        'Unlock every park',
+        'Restore purchases',
+        'Export a backup',
+        'Import a backup',
+        'Send feedback',
+        'Show the intro again',
+        'Reset found progress',
+      ];
+      for (const name of names) expect(screen.getByRole('button', { name })).toBeTruthy();
+      // Nothing tappable on the page is left out of the list above.
+      expect(screen.getAllByRole('button')).toHaveLength(names.length);
+
+      expect(screen.getByRole('switch', { name: 'Hints one at a time' })).toBeTruthy();
+      const policy = screen.getByRole('link', { name: 'Privacy policy' });
+      expect(policy.props.accessibilityHint).toBe('Opens in your browser');
+    });
+
+    it('says which appearance is chosen', () => {
+      render(<SettingsScreen />);
+      const chosen = ['System', 'Day', 'Night'].map(
+        (name) => screen.getByRole('button', { name }).props.accessibilityState.selected
+      );
+      expect(chosen).toEqual([true, false, false]);
+    });
+
+    // The appearance chips are the shared Chip, which sets its own height.
+    it('gives the buttons and links that belong to this screen a 44pt touch target', () => {
+      render(<SettingsScreen />);
+      const own = [
+        'Back',
+        'Export a backup',
+        'Import a backup',
+        'Send feedback',
+        'Show the intro again',
+        'Reset found progress',
+      ].map((name) => screen.getByRole('button', { name }));
+      for (const control of [...own, screen.getByRole('link', { name: 'Privacy policy' })]) {
+        expect(tapHeight(control)).toBeGreaterThanOrEqual(44);
+      }
+    });
   });
 });

@@ -40,7 +40,7 @@ should surprise you at submit time.
    `EXPO_PUBLIC_FEEDBACK_EMAIL` (plain text; it is bundled into the app, so
    use an address you are happy for testers to see). Without the first two,
    the build ships with reports and suggestions switched off. Without the
-   last, Profile has no "Send feedback" button, since a button that goes
+   last, Settings has no "Send feedback" button, since a button that goes
    nowhere is worse than none. Each profile in `eas.json` names the
    environment it loads,
    and the development client bakes the Android map key in at build time, so
@@ -106,7 +106,8 @@ Review. Paste the review notes below when it asks.
   a data type Apple asks about.
 - Trademarks. The names of real parks and attractions appear as plain text,
   the app ships no logos, characters, or artwork, and the disclaimer is on the
-  intro, the Parks screen, and Profile. The review notes below make that case.
+  intro, the Parks screen, and Settings under About. The review notes below
+  make that case.
   It is the one guideline (5.2.1) where a reviewer might still ask questions.
 
 ---
@@ -149,15 +150,15 @@ any theme park company.
 Per-build notes. Rewrite this for each build you push.*
 
 First build, so anything you notice is fair game. When you report something,
-copy the line at the bottom of Profile that names the version, build, and
-commit, so I know what you were running. These are the parts I most want eyes
-on:
+copy the line that names the version, build, and commit, so I know what you
+were running. It is at the end of About in Settings, which opens from the gear
+on Profile. These are the parts I most want eyes on:
 
 **From the couch**
 
 - The intro on first launch. Does three screens explain the app, or is it in the
-  way? You can replay it from Profile, About, "Show the intro again".
-- "Hints one at a time" under Profile, Hunting. With it on, an entry opens its
+  way? You can replay it from Settings, About, "Show the intro again".
+- "Hints one at a time" under Settings, Hunting. With it on, an entry opens its
   directions one step at a time instead of all at once. Does that feel like a
   hunt, or just feel slow?
 - Browse a park and try "Hide found" to clear out what you already have.
@@ -177,7 +178,7 @@ on:
   Badges you cannot reach with the content that ships today are meant to stay
   hidden, so tell me if you see one that looks impossible.
 - Share progress, from Profile, from a park, or from a single entry.
-- Backup, under Profile. It exports your progress as a block of text. Send it to
+- Backup, under Settings. It exports your progress as a block of text. Send it to
   yourself, then import it back. This is the only way to move progress between
   phones right now, so I would like to know it survives a round trip.
 
@@ -221,8 +222,8 @@ launch, with no demo credentials needed.
 This is an independent, unofficial fan-made guide. It is not affiliated with,
 endorsed by, or sponsored by The Walt Disney Company or any other theme park
 operator, and it does not represent itself as such. A disclaimer to that effect
-appears in the first-run intro, on the main Parks screen, and on the Profile
-screen.
+appears in the first-run intro, on the main Parks screen, and in Settings
+under About.
 
 The guide names real parks, lands, and attractions because naming them is the
 only way it can do its job. Someone holding this app is standing in a particular
