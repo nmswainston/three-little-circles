@@ -307,7 +307,8 @@ lists everything: earned, closest to earning, and the rest. Fixed badges the
 shipped content can't satisfy stay out of the lists, and the Badges screen
 says how many are waiting on more content. Earning one shows a toast with
 confetti and a haptic tap, and the badge stays marked as new until it is
-viewed.
+viewed. Badges earned in the same moment share one toast that counts them and
+names the first two, so the header is covered once rather than once per badge.
 
 ## Community sightings
 
