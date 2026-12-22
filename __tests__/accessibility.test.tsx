@@ -130,7 +130,7 @@ describe('still there card', () => {
 
   it('asks for one tap, not two', () => {
     render(<StillThereCard entryId={getAllEntries()[0].id} />);
-    expect(screen.getByText('One tap helps the next guest. No account needed.')).toBeTruthy();
+    expect(screen.getByText("Tell the next guest if it's still here. No account needed.")).toBeTruthy();
     expect(screen.queryByText(/Two taps/)).toBeNull();
   });
 

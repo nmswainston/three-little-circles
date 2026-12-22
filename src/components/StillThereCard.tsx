@@ -68,7 +68,7 @@ export default function StillThereCard({ entryId, summary }: StillThereCardProps
 
       {askAgain ? (
         <>
-          <Text style={styles.body}>One tap helps the next guest. No account needed.</Text>
+          <Text style={styles.body}>Tell the next guest if it's still here. No account needed.</Text>
           <View style={styles.actions}>
             <Pressable
               onPress={() => send("seen")}
