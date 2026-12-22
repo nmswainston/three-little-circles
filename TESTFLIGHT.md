@@ -200,8 +200,8 @@ on:
   building, not to the spot.
 - Most entries, about nine in ten, were researched from published sources and
   have not yet been checked in person. Each one says so in a line at the top
-  of its entry: "From community reports. Not yet checked in person." If you
-  find one, "Saw it today" is the fastest way to tell me.
+  of its entry, most often "From community reports. Not yet checked in
+  person." If you find one, "Saw it today" is the fastest way to tell me.
 - On an iPad it runs as a phone-sized window (iPhone compatibility mode). A
   real iPad layout comes later.
 

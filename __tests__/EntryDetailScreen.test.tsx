@@ -229,6 +229,23 @@ describe('EntryDetailScreen unconfirmed finds', () => {
     }
   });
 
+  it('never credits an in-person check while saying nobody has checked', () => {
+    // A find sent back for another look keeps the record of its old check.
+    // The status wins, so the screen does not say both things at once.
+    const spy = jest
+      .spyOn(query, 'getEntryById')
+      .mockReturnValue({ ...unconfirmed, verification: 'In-person', verifiedAtISO: '2026-03-01T12:00:00.000Z' });
+    try {
+      render(<EntryDetailScreen />);
+      expect(screen.getAllByText('Not yet checked in person.')).toHaveLength(1);
+      expect(screen.queryByText(/Confirmed in person/)).toBeNull();
+      expect(screen.queryByText('checkmark-circle', { includeHiddenElements: true })).toBeNull();
+      expect(within(screen.getByTestId('provenance')).getByText(`${unconfirmed.confidence} sighting`)).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('leaves the invitation to confirm to the Still there? card', () => {
     mockEntryId = unconfirmed.id;
     render(<EntryDetailScreen />);
@@ -243,7 +260,7 @@ describe('EntryDetailScreen unconfirmed finds', () => {
     expect(screen.queryByText(/Not yet checked in person/)).toBeNull();
   });
 
-  it('keeps the line after this device has reported, since one report does not confirm a find', () => {
+  it('keeps the line after this device has reported, since only the reports the app ships with count', () => {
     mockEntryId = unconfirmed.id;
     useConfirmationsStore.setState({ reported: { [unconfirmed.id]: { status: 'seen', at: Date.now() } } });
     render(<EntryDetailScreen />);
