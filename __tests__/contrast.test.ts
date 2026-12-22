@@ -40,3 +40,45 @@ describe('control borders', () => {
     }
   });
 });
+
+// Ink fills selected chips, the selected segment and the solid buttons that
+// sit beside the one gold action on a screen. If it shares the gold, every
+// button on the page looks like the main one and none of them leads.
+describe.each([
+  ['day', day],
+  ['night', night],
+] as const)('%s theme ink', (_name, theme) => {
+  const { ink, onInk, primary, onPrimary, surface, background, backgroundSecondary } = theme.colors;
+
+  it('leaves gold to the one core action', () => {
+    expect(ink).not.toBe(primary);
+  });
+
+  it('keeps labels and icons readable on an ink fill', () => {
+    expect(ratio(onInk, ink)).toBeGreaterThanOrEqual(SMALL_TEXT);
+  });
+
+  // A selected chip is told from an unselected one by its fill alone, and an
+  // unselected chip is filled with the surface colour.
+  it('stands out from the surfaces ink controls sit on', () => {
+    for (const under of [surface, background, backgroundSecondary]) {
+      expect(ratio(ink, under)).toBeGreaterThanOrEqual(CONTROL_EDGE);
+    }
+  });
+
+  // The Filter button fills with ink once a filter is on and carries its
+  // count on a small gold disc.
+  it('keeps the filter count readable on its gold disc', () => {
+    expect(ratio(onPrimary, primary)).toBeGreaterThanOrEqual(SMALL_TEXT);
+  });
+});
+
+// The Send button on Suggest a find borrows the ink button's label colour on
+// a gold fill, so at night that colour has to read on gold as well. Day is
+// left out: there the borrowed label is cream on gold, which the screen has
+// to fix for itself.
+describe('night theme gold buttons', () => {
+  it('keeps the borrowed ink label readable where a button turns gold', () => {
+    expect(ratio(night.colors.onInk, night.colors.primary)).toBeGreaterThanOrEqual(SMALL_TEXT);
+  });
+});
