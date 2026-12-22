@@ -1,4 +1,5 @@
 import React from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import EntryDetailScreen from '../src/screens/EntryDetailScreen';
 import { getAllEntries } from '../src/data/query';
@@ -32,6 +33,13 @@ let mockEntryId = '';
 jest.mock('../src/lib/supabase', () => ({ ...jest.requireActual('../src/lib/supabase'), isSupabaseConfigured: true }));
 const reports = jest.requireMock('../src/lib/supabase') as { isSupabaseConfigured: boolean };
 
+// No test here talks to the reporting backend. Each one says what a send
+// answers, and can then check that nothing was sent unless a guest asked.
+const mockSend = jest.fn();
+jest.mock('../src/lib/confirm', () => ({
+  sendConfirmation: (...args: unknown[]) => mockSend(...args),
+}));
+
 beforeAll(async () => {
   await useFoundStore.persist.rehydrate();
   await useSettingsStore.persist.rehydrate();
@@ -41,6 +49,7 @@ beforeAll(async () => {
 beforeEach(() => {
   mockEntryId = entry.id;
   mockNavigate.mockClear();
+  mockSend.mockReset();
   reports.isSupabaseConfigured = true;
   useFoundStore.setState({ found: {} });
   useConfirmationsStore.setState({ reported: {} });
@@ -268,5 +277,153 @@ describe('EntryDetailScreen photo ask', () => {
     reports.isSupabaseConfigured = false;
     render(<EntryDetailScreen />);
     expect(screen.queryByRole('button', { name: 'Send a photo of this find' })).toBeNull();
+  });
+});
+
+const TELL_OTHERS = "Tell other guests it's still there";
+const TOLD_THANKS = 'Thanks. That helps the next guest.';
+
+describe('EntryDetailScreen found and seen', () => {
+  const markFound = () => fireEvent.press(screen.getByRole('button', { name: 'Mark as found' }));
+  const isFound = () => entry.id in useFoundStore.getState().found;
+  const myReport = () => useConfirmationsStore.getState().reported[entry.id];
+
+  it('offers to tell other guests once a find is marked, and sends nothing on its own', () => {
+    render(<EntryDetailScreen />);
+    expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
+
+    markFound();
+    expect(screen.getByRole('button', { name: TELL_OTHERS })).toBeTruthy();
+    expect(screen.getByText('Nice catch. This counts toward your progress.')).toBeTruthy();
+    // Marking found stays on the phone. A report only goes when it is asked for.
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(myReport()).toBeUndefined();
+  });
+
+  it('sends a "seen" report on one tap, says thanks, and the Still there? card shows it at once', async () => {
+    mockSend.mockResolvedValue({ ok: true });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    render(<EntryDetailScreen />);
+    markFound();
+
+    fireEvent.press(screen.getByRole('button', { name: TELL_OTHERS }));
+    expect(await screen.findByText(TOLD_THANKS)).toBeTruthy();
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend).toHaveBeenCalledWith(entry.id, 'seen');
+    expect(myReport()?.status).toBe('seen');
+    // jest-expo runs as iOS, which has no live regions, so the thanks is announced.
+    expect(announce).toHaveBeenCalledWith(TOLD_THANKS);
+
+    // One report, one record: the offer is gone and the card stops asking.
+    expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Saw it today' })).toBeNull();
+    expect(screen.getByText('You said you saw it today. Thanks.')).toBeTruthy();
+    announce.mockRestore();
+  });
+
+  it('marks the offer busy and holds the card buttons while the report is in flight', async () => {
+    let finish: (value: { ok: true }) => void = () => {};
+    mockSend.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(<EntryDetailScreen />);
+    markFound();
+
+    fireEvent.press(screen.getByRole('button', { name: TELL_OTHERS }));
+    expect(screen.getByRole('button', { name: TELL_OTHERS }).props.accessibilityState).toEqual({ busy: true, disabled: true });
+    expect(screen.getByRole('button', { name: 'Saw it today' }).props.accessibilityState).toEqual({ busy: true, disabled: true });
+    expect(screen.getByRole('button', { name: "Couldn't find it" }).props.accessibilityState).toEqual({ busy: false, disabled: true });
+
+    // A second tap while the first is on its way sends nothing more.
+    fireEvent.press(screen.getByRole('button', { name: TELL_OTHERS }));
+    expect(mockSend).toHaveBeenCalledTimes(1);
+
+    finish({ ok: true });
+    expect(await screen.findByText(TOLD_THANKS)).toBeTruthy();
+  });
+
+  it('says so when the report could not be sent, and leaves the offer up to try again', async () => {
+    mockSend.mockResolvedValue({ ok: false, message: 'No connection.' });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    render(<EntryDetailScreen />);
+    markFound();
+
+    fireEvent.press(screen.getByRole('button', { name: TELL_OTHERS }));
+    expect(await screen.findByText('No connection.')).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith('No connection.');
+    expect(screen.queryByText(TOLD_THANKS)).toBeNull();
+    expect(myReport()).toBeUndefined();
+    // The find stays found, and both ways to report are still there.
+    expect(isFound()).toBe(true);
+    expect(screen.getByRole('button', { name: TELL_OTHERS }).props.accessibilityState).toEqual({ busy: false, disabled: false });
+    expect(screen.getByRole('button', { name: 'Saw it today' })).toBeTruthy();
+    announce.mockRestore();
+  });
+
+  it('does not offer again on a find this device has already reported on', () => {
+    useConfirmationsStore.setState({ reported: { [entry.id]: { status: 'missing', at: Date.now() } } });
+    render(<EntryDetailScreen />);
+    markFound();
+    expect(screen.getByText('Nice catch. This counts toward your progress.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
+  });
+
+  it('does not offer in a build where reports cannot be sent', () => {
+    reports.isSupabaseConfigured = false;
+    render(<EntryDetailScreen />);
+    markFound();
+    expect(screen.getByText('Nice catch. This counts toward your progress.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
+  });
+
+  it('marks the find found when "Saw it today" is tapped first, and says so', async () => {
+    mockSend.mockResolvedValue({ ok: true });
+    render(<EntryDetailScreen />);
+    expect(isFound()).toBe(false);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Saw it today' }));
+    expect(await screen.findByText("You said you saw it today, and it's marked as found. Thanks.")).toBeTruthy();
+    expect(isFound()).toBe(true);
+    expect(screen.getByRole('button', { name: 'Found. Tap to unmark.' })).toBeTruthy();
+    // Already reported, so the line under the button has nothing left to ask.
+    expect(screen.queryByRole('button', { name: TELL_OTHERS })).toBeNull();
+  });
+
+  it('leaves the find unmarked when "Saw it today" could not be sent', async () => {
+    mockSend.mockResolvedValue({ ok: false, message: 'No connection.' });
+    render(<EntryDetailScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Saw it today' }));
+    expect(await screen.findByText('No connection.')).toBeTruthy();
+    expect(isFound()).toBe(false);
+    expect(screen.getByRole('button', { name: 'Mark as found' })).toBeTruthy();
+  });
+
+  it('never changes the found state from "Couldn\'t find it"', async () => {
+    mockSend.mockResolvedValue({ ok: true });
+    render(<EntryDetailScreen />);
+    fireEvent.press(screen.getByRole('button', { name: "Couldn't find it" }));
+    expect(await screen.findByText("You said you couldn't find it today. Thanks.")).toBeTruthy();
+    expect(isFound()).toBe(false);
+
+    // And a find marked earlier stays marked when it has since gone missing.
+    markFound();
+    fireEvent.press(screen.getByRole('button', { name: 'Change your report' }));
+    fireEvent.press(screen.getByRole('button', { name: "Couldn't find it" }));
+    await screen.findByText("You said you couldn't find it today. Thanks.");
+    expect(mockSend).toHaveBeenCalledTimes(2);
+    expect(isFound()).toBe(true);
+  });
+
+  it('keeps the report when the find is unmarked afterwards', async () => {
+    mockSend.mockResolvedValue({ ok: true });
+    render(<EntryDetailScreen />);
+    markFound();
+    fireEvent.press(screen.getByRole('button', { name: TELL_OTHERS }));
+    await screen.findByText(TOLD_THANKS);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Found. Tap to unmark.' }));
+    expect(isFound()).toBe(false);
+    expect(myReport()?.status).toBe('seen');
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('You said you saw it today. Thanks.')).toBeTruthy();
+    expect(screen.getByText('Spotted it? Mark it to add it to your progress.')).toBeTruthy();
   });
 });

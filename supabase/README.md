@@ -119,7 +119,10 @@ originals.
 
 ## Still there? reports
 
-Every entry has two buttons, "Saw it today" and "Couldn't find it". The first
+Every entry has two buttons, "Saw it today" and "Couldn't find it". Once a find
+is marked found, the line under the Found button also offers "Tell other guests
+it's still there", which sends the same "seen" row. Marking a find found sends
+nothing by itself: a report only goes when one of the three is tapped. The first
 tap signs the install in anonymously; every tap then inserts one row into
 `public.confirmations` with the entry id and the status. The server fills in
 the voter id from the session, and the insert policy refuses a row that claims

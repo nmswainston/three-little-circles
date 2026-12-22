@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, AccessibilityInfo } from "react-native";
-import * as Haptics from "expo-haptics";
+import { View, Text, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ConfirmationSummary, describeFreshness } from "../data/confirmations";
-import { sendConfirmation, ConfirmationStatus } from "../lib/confirm";
+import { ConfirmationStatus } from "../lib/confirm";
 import { relativeTime } from "../lib/time";
-import { useConfirmationsStore } from "../store/useConfirmationsStore";
+import { announceOnIos, useStillThereReport } from "../lib/useStillThereReport";
+import { MyReport } from "../store/useConfirmationsStore";
+import { useFoundStore } from "../store/useFoundStore";
 import { Theme, useStyles, useTheme } from "../theme/ThemeProvider";
 import { spacing, radii, text } from "../theme/tokens";
 
@@ -15,37 +16,42 @@ interface StillThereCardProps {
   summary?: ConfirmationSummary;
 }
 
+/** What the card says back once this device has reported. */
+function thanksFor(report: MyReport, markedFound: boolean): string {
+  const said = report.status === "seen" ? "you saw it" : "you couldn't find it";
+  return `You said ${said} ${relativeTime(report.at)}${markedFound ? ", and it's marked as found" : ""}. Thanks.`;
+}
+
 /**
- * Two taps that keep the guide honest: "Saw it today" or "Couldn't find it".
+ * One tap that keeps the guide honest: "Saw it today" or "Couldn't find it".
  * Shows what other guests have said and, after you report, what you said.
+ *
+ * The report itself lives in useStillThereReport, shared with the line under
+ * the Found button, so a report sent from there shows here at once.
  */
 export default function StillThereCard({ entryId, summary }: StillThereCardProps) {
   const t = useTheme();
   const styles = useStyles(createStyles);
-  const mine = useConfirmationsStore((s) => s.reported[entryId]);
-  const record = useConfirmationsStore((s) => s.record);
-  const [sending, setSending] = useState<ConfirmationStatus | undefined>();
+  const { mine, sending, error, send: sendReport } = useStillThereReport(entryId);
+  const found = useFoundStore((s) => entryId in s.found);
   const [changing, setChanging] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  // True when the last "Saw it today" from this card also marked the find
+  // found, so the thanks can say so. It stops saying so if the find is unmarked.
+  const [markedFound, setMarkedFound] = useState(false);
 
   const freshness = describeFreshness(summary);
 
   const send = async (status: ConfirmationStatus) => {
-    if (sending) return;
-    setError(undefined);
-    setSending(status);
-    const result = await sendConfirmation(entryId, status);
-    setSending(undefined);
-    if (!result.ok) {
-      setError(result.message);
-      // The error line below is a live region, which Android and web read on
-      // their own. iOS has no live regions, so it gets an announcement instead.
-      if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(result.message);
-      return;
-    }
-    record(entryId, status);
+    const outcome = await sendReport(status);
+    // A failed send is shown, and announced on iOS, by the shared hook. The
+    // error line below is a live region, which Android and web read on their own.
+    if (!outcome?.ok) return;
+    setMarkedFound(outcome.markedFound);
     setChanging(false);
-    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    // When the tap also marked the find found, that happened further up the
+    // screen. Android and web hear it from the live line under the Found
+    // button; iOS has no live regions, so the thanks is announced instead.
+    announceOnIos(thanksFor({ status, at: Date.now() }, outcome.markedFound));
   };
 
   const askAgain = !mine || changing;
@@ -62,7 +68,7 @@ export default function StillThereCard({ entryId, summary }: StillThereCardProps
 
       {askAgain ? (
         <>
-          <Text style={styles.body}>Two taps keep this guide honest. No account needed.</Text>
+          <Text style={styles.body}>One tap helps the next guest. No account needed.</Text>
           <View style={styles.actions}>
             <Pressable
               onPress={() => send("seen")}
@@ -105,7 +111,7 @@ export default function StillThereCard({ entryId, summary }: StillThereCardProps
         <View style={styles.thanks}>
           <Ionicons name="checkmark" size={18} color={t.colors.success} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={styles.thanksText}>
-            You said {mine.status === "seen" ? "you saw it" : "you couldn't find it"} {relativeTime(mine.at)}. Thanks.
+            {thanksFor(mine, markedFound && found)}
           </Text>
           <Pressable onPress={() => setChanging(true)} accessibilityRole="button" accessibilityLabel="Change your report" hitSlop={8}>
             <Text style={styles.link}>Change</Text>
