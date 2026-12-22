@@ -127,4 +127,59 @@ describe('still there card', () => {
     finish({ ok: true });
     expect(await screen.findByText(/you couldn't find it/)).toBeTruthy();
   });
+
+  it('asks for one tap, not two', () => {
+    render(<StillThereCard entryId={getAllEntries()[0].id} />);
+    expect(screen.getByText("Tell the next guest if it's still here. No account needed.")).toBeTruthy();
+    expect(screen.queryByText(/Two taps/)).toBeNull();
+  });
+
+  it('marks the find found on "Saw it today" and announces that it did', async () => {
+    const id = getAllEntries()[0].id;
+    mockSend.mockResolvedValue({ ok: true });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    render(<StillThereCard entryId={id} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Saw it today' }));
+    const thanks = "You said you saw it today, and it's marked as found. Thanks.";
+    expect(await screen.findByText(thanks)).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(thanks);
+    expect(id in useFoundStore.getState().found).toBe(true);
+    announce.mockRestore();
+  });
+
+  it('does not claim to have marked a find that was already found', async () => {
+    const id = getAllEntries()[0].id;
+    const foundAt = Date.now() - 60_000;
+    useFoundStore.setState({ found: { [id]: foundAt } });
+    mockSend.mockResolvedValue({ ok: true });
+    render(<StillThereCard entryId={id} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Saw it today' }));
+    expect(await screen.findByText('You said you saw it today. Thanks.')).toBeTruthy();
+    // Still found, and with the time it was first marked.
+    expect(useFoundStore.getState().found[id]).toBe(foundAt);
+  });
+
+  it('leaves the found state alone on "Couldn\'t find it"', async () => {
+    const id = getAllEntries()[0].id;
+    mockSend.mockResolvedValue({ ok: true });
+    render(<StillThereCard entryId={id} />);
+
+    fireEvent.press(screen.getByRole('button', { name: "Couldn't find it" }));
+    expect(await screen.findByText("You said you couldn't find it today. Thanks.")).toBeTruthy();
+    expect(id in useFoundStore.getState().found).toBe(false);
+  });
+
+  it('shows a report sent from elsewhere on the screen without being asked again', () => {
+    const id = getAllEntries()[0].id;
+    render(<StillThereCard entryId={id} />);
+    expect(screen.getByRole('button', { name: 'Saw it today' })).toBeTruthy();
+
+    act(() => {
+      useConfirmationsStore.getState().record(id, 'seen');
+    });
+    expect(screen.queryByRole('button', { name: 'Saw it today' })).toBeNull();
+    expect(screen.getByText('You said you saw it today. Thanks.')).toBeTruthy();
+  });
 });

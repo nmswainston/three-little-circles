@@ -26,6 +26,7 @@ import { spacing, radii, text } from "../theme/tokens";
 import Sunburst from "../components/ui/Sunburst";
 import DifficultyChip from "../components/ui/DifficultyChip";
 import FoundButton from "../components/ui/FoundButton";
+import FoundHelper from "../components/FoundHelper";
 import EmptyState from "../components/ui/EmptyState";
 import LockedPark from "../components/LockedPark";
 import { useParkLocked } from "../lib/useUnlock";
@@ -328,9 +329,7 @@ function EntryDetailContent() {
           />
 
           <FoundButton found={found} onToggle={() => toggleFound(entryId)} />
-          <Text style={styles.helper} accessibilityLiveRegion="polite">
-            {found ? "Nice catch. This counts toward your progress." : "Spotted it? Mark it to add it to your progress."}
-          </Text>
+          <FoundHelper entryId={entryId} found={found} />
 
           {entry.funFacts && entry.funFacts.length > 0 && !spoilersHidden && (
             <View style={styles.card}>
@@ -544,12 +543,6 @@ const createStyles = (t: Theme) =>
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md - 4,
       gap: spacing.md,
-    },
-    helper: {
-      ...text.bodySmall,
-      color: t.colors.textSecondary,
-      textAlign: "center",
-      marginTop: -spacing.sm,
     },
     description: {
       ...text.body,
