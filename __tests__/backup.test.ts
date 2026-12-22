@@ -52,6 +52,14 @@ describe('buildBackup and backupToText', () => {
     if (parsed.ok) expect(parsed.backup).toEqual(backup);
   });
 
+  // The message is read on the other phone, by someone looking for where to
+  // paste it. Import lives in Settings, behind the gear on Profile.
+  it('says where to paste the message on the other phone', () => {
+    const [, directions] = backupToText(buildBackup(sample, NOW)).split('\n');
+    expect(directions).toContain('tap the gear on Profile, then Import under Backup');
+    expect(directions).not.toContain('Profile >');
+  });
+
   it('copies rather than aliases the device data', () => {
     const backup = buildBackup(sample, NOW);
     backup.found.extra = 1;

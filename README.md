@@ -57,7 +57,7 @@ Screenshots are from the web build at phone width.
 - Hide found: a hunting mode on every park screen that leaves only what's left to spot
 - Related finds on each entry, so one attraction can be swept without leaving the screen
 - Closest to you: tap locate on the Map tab and the list sorts by walking time, switching to the park you're standing in
-- Hints one at a time: where-to-look shows the scene up front, then the tip and the exact spot one tap at a time, and the full note waits for the last hint. Off in Profile shows everything
+- Hints one at a time: where-to-look shows the scene up front, then the tip and the exact spot one tap at a time, and the full note waits for the last hint. Off in Settings shows everything
 - Reference photos: an optional photo per entry, blurred behind a "Reveal photo" button while hints are on, full screen on tap once shown
 - Send a photo of a find from its entry. It joins the same reviewed queue as suggestions, and nothing is shown until a person has checked it
 - Share a find, a park, or your progress. Share text names the find and where it is, never where to look
@@ -65,7 +65,8 @@ Screenshots are from the web build at phone width.
 - Export and import progress: a backup message you send yourself, pasted on the new phone, with a preview before anything changes
 - Badges with progress bars: a Hunter badge that levels up from Bronze to Platinum, skills (hard finds, queues, a Hidden Surprise, a same-day streak, two regions), each park, each challenge, and four secret badges that stay hidden until earned. A card at the top of the Parks tab points at the next one to earn. Badges the content can't reach yet stay hidden until it can
 - Challenges: themed hunts such as Walt's Originals or one find in every World Showcase pavilion, each with a dot per find, its own badge, and a map of just its finds
-- A three-page intro on first launch, and "Show the intro again" on Profile
+- A three-page intro on first launch, and "Show the intro again" in Settings
+- Settings behind the gear on the Profile tab: appearance, hints, the one-time unlock with Restore purchases, backup, feedback, and About
 - Progress persists on the device, no sign-in required
 - Map of pinned entries on mobile, with the same entries listed on web
 - A "Did you know?" section on each park with history and trivia about the park itself
@@ -276,10 +277,10 @@ Found marks are stored on the device under the key `tlc.found.v1`, badges under
 toggle, hints, and whether the intro has been seen) under `tlc.settings.v1`, and your own "Still there?" reports
 under `tlc.confirmations.v1`. Badges are recalculated from the found map whenever it
 changes, and once earned they stay earned even if a find is un-marked. "Reset
-found progress" on the Profile screen clears the found map.
+found progress" on the Settings screen clears the found map.
 
-"Export progress" on the Profile screen shares all of the above (minus the
-device id) as a text backup, and "Import progress" reads one back. Import
+"Export" on the Settings screen shares all of the above (minus the
+device id) as a text backup, and "Import" reads one back. Import
 shows what the backup holds first, then either merges it into the device,
 keeping the earlier date for anything both sides have, or replaces everything.
 

@@ -56,6 +56,11 @@ describe('EntryDetailScreen hints', () => {
     expect(screen.getByText('0 of 2 hints')).toBeTruthy();
   });
 
+  it('says where hints can be turned off', () => {
+    render(<EntryDetailScreen />);
+    expect(screen.getByText('One hint at a time. You can turn hints off in Settings, on the Profile tab.')).toBeTruthy();
+  });
+
   it('opens the tip first, then the exact spot', () => {
     render(<EntryDetailScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Show the first hint' }));

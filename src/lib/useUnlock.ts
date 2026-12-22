@@ -10,7 +10,7 @@ export function useParkLocked(parkId: string | undefined): boolean {
 
 export type UnlockBusy = 'purchase' | 'restore' | null;
 
-/** Price, buy and restore for the unlock card and the Profile section. */
+/** Price, buy and restore for the unlock card, on a locked park and in Settings. */
 export function useUnlock() {
   const unlocked = useUnlockStore((s) => s.unlocked);
   const setUnlocked = useUnlockStore((s) => s.setUnlocked);

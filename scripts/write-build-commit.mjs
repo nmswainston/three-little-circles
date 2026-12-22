@@ -1,6 +1,6 @@
 // Runs on EAS builders after dependencies install (the eas-build-post-install
 // hook in package.json). It writes the short git commit the build was made
-// from into src/lib/buildCommit.ts, which the Profile screen shows so a phone
+// from into src/lib/buildCommit.ts, which the Settings screen shows so a phone
 // can say which build it is running.
 //
 // The commit lives in a source file, not the app config, on purpose: the
