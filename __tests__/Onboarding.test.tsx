@@ -40,6 +40,17 @@ describe('Onboarding', () => {
     expect(screen.queryByText(FIRST_TITLE)).toBeNull();
   });
 
+  it('says finds are saved on the phone without promising they never leave it', () => {
+    render(<Onboarding />);
+    fireEvent.press(screen.getByText('Next'));
+    fireEvent.press(screen.getByText('Next'));
+    // A phone backup carries progress now, so "stay on your phone" would be
+    // untrue. The page still says there is no account.
+    expect(screen.getByText(/saved on your phone and travel with its backup/)).toBeTruthy();
+    expect(screen.queryByText(/stay on your phone/)).toBeNull();
+    expect(screen.getByText(/No account needed/)).toBeTruthy();
+  });
+
   it('counts a skip as seen', () => {
     render(<Onboarding />);
     fireEvent.press(screen.getByRole('button', { name: 'Skip the intro' }));

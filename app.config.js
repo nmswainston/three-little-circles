@@ -74,6 +74,12 @@ export default {
       bundleIdentifier: 'com.nmswainston.threelittlecircles',
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        // Finds, badges, and settings are saved with AsyncStorage, which
+        // keeps its files out of iCloud and computer backups unless this key
+        // is here and false. Without it, a guest who restores or upgrades
+        // their iPhone starts again from nothing. The backup belongs to the
+        // guest, and nothing more is sent to us.
+        RCTAsyncStorageExcludeFromBackup: false,
       },
     },
     android: {
