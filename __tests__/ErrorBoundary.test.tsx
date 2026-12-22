@@ -89,7 +89,8 @@ describe('ErrorBoundary', () => {
   it('logs what went wrong', () => {
     broken = true;
     renderApp();
-    expect(logged.mock.calls.some((call) => call.includes(failure))).toBe(true);
+    // React reports the same error on its own, so look for this screen's own line.
+    expect(logged).toHaveBeenCalledWith('A screen failed to draw.', failure, expect.any(String));
   });
 
   it('reads the problem out to a screen reader', () => {
