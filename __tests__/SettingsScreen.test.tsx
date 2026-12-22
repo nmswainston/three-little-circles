@@ -25,6 +25,12 @@ jest.mock('../src/lib/share', () => ({
   shareText: (text: string, title?: string) => mockShareText(text, title),
 }));
 
+// Jest has no app manifest, so the build line would be empty. Give it a build to name.
+jest.mock('../src/lib/buildInfo', () => ({
+  ...jest.requireActual('../src/lib/buildInfo'),
+  readBuildInfo: () => ({ version: '1.0.0', build: '24', commit: '83e4a60' }),
+}));
+
 // Zero by default, like the shared mock. One test gives the phone a status bar.
 let mockTop = 0;
 jest.mock('react-native-safe-area-context', () => {
@@ -229,6 +235,20 @@ describe('SettingsScreen privacy policy', () => {
 });
 
 describe('SettingsScreen about', () => {
+  // The review notes in TESTFLIGHT.md tell Apple the disclaimer is here.
+  it('says the app is an unofficial fan project', () => {
+    render(<SettingsScreen />);
+    expect(screen.getByText(/Independent fan project\. Not affiliated with or endorsed by/)).toBeTruthy();
+  });
+
+  // Testers are asked to copy this line into a report, so it has to be selectable.
+  it('names the build in a line that can be copied', () => {
+    render(<SettingsScreen />);
+    const line = screen.getByText('Version 1.0.0 · build 24 · 83e4a60');
+    expect(line.props.selectable).toBe(true);
+    expect(line.props.accessibilityLabel).toBe('App Version 1.0.0 · build 24 · 83e4a60');
+  });
+
   it('brings the intro back', () => {
     render(<SettingsScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Show the intro again' }));
