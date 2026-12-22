@@ -45,7 +45,11 @@ export type ThemeColors = {
   onPrimary: string;
   primaryLight: string;
 
-  /** Selected-state fill for chips and segmented controls */
+  /**
+   * Fill for selected chips, the selected segment, and the solid buttons that
+   * sit beside the call to action. Never the gold, in either theme, so the one
+   * gold button on a screen is the one that leads.
+   */
   ink: string;
   onInk: string;
 
@@ -152,7 +156,8 @@ export const night: Theme = {
     onPrimary: '#0B1D3A',
     primaryLight: 'rgba(255,200,61,0.18)',
 
-    ink: '#FFC83D',
+    /** The cream of the text, turned into a fill, the way day turns its navy text into one. */
+    ink: '#F5F3E7',
     onInk: '#0B1D3A',
 
     border: 'rgba(245,243,231,0.12)',
