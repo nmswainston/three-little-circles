@@ -20,3 +20,18 @@ export function relativeTime(when: string | number | Date, now: number = Date.no
   if (months < 12) return months <= 1 ? "a month ago" : `${months} months ago`;
   return "over a year ago";
 }
+
+/**
+ * True when a moment falls on the guest's own calendar day. Stricter than the
+ * "today" above, which covers the last 24 hours: a find marked yesterday
+ * afternoon was not seen today.
+ */
+export function isToday(when: number, now: number = Date.now()): boolean {
+  const then = new Date(when);
+  const today = new Date(now);
+  return (
+    then.getFullYear() === today.getFullYear() &&
+    then.getMonth() === today.getMonth() &&
+    then.getDate() === today.getDate()
+  );
+}

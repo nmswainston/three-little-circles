@@ -57,16 +57,17 @@ Screenshots are from the web build at phone width.
 - Hide found: a hunting mode on every park screen that leaves only what's left to spot
 - Related finds on each entry, so one attraction can be swept without leaving the screen
 - Closest to you: tap locate on the Map tab and the list sorts by walking time, switching to the park you're standing in
-- Hints one at a time: where-to-look shows the scene up front, then the tip and the exact spot one tap at a time, and the full note waits for the last hint. Off in Profile shows everything
+- Hints one at a time: where-to-look shows the scene up front, then the tip and the exact spot one tap at a time, and the full note waits for the last hint. Off in Settings shows everything
 - Reference photos: an optional photo per entry, blurred behind a "Reveal photo" button while hints are on, full screen on tap once shown
 - Send a photo of a find from its entry. It joins the same reviewed queue as suggestions, and nothing is shown until a person has checked it
 - Share a find, a park, or your progress. Share text names the find and where it is, never where to look
-- Still there? Two taps on any entry report it seen or missing, and each entry shows when it was last seen
+- Still there? One tap on any entry reports it seen or missing, and each entry shows when it was last seen. Marking a find found offers to send the same "seen" report, and "Saw it today" marks the find found
 - Export and import progress: a backup message you send yourself, pasted on the new phone, with a preview before anything changes
 - Badges with progress bars: a Hunter badge that levels up from Bronze to Platinum, skills (hard finds, queues, a Hidden Surprise, a same-day streak, two regions), each park, each challenge, and four secret badges that stay hidden until earned. A card at the top of the Parks tab points at the next one to earn. Badges the content can't reach yet stay hidden until it can
 - Challenges: themed hunts such as Walt's Originals or one find in every World Showcase pavilion, each with a dot per find, its own badge, and a map of just its finds
-- A three-page intro on first launch, and "Show the intro again" on Profile
-- Progress persists on the device, no sign-in required
+- A three-page intro on first launch, and "Show the intro again" in Settings
+- Settings behind the gear on the Profile tab: appearance, hints, the one-time unlock with Restore purchases, backup, feedback, and About
+- Progress persists on the device and rides along in the phone's own backup, no sign-in required
 - Map of pinned entries on mobile, with the same entries listed on web
 - A "Did you know?" section on each park with history and trivia about the park itself
 - One JSON file per entry, validated and compiled at build time
@@ -276,12 +277,32 @@ Found marks are stored on the device under the key `tlc.found.v1`, badges under
 toggle, hints, and whether the intro has been seen) under `tlc.settings.v1`, and your own "Still there?" reports
 under `tlc.confirmations.v1`. Badges are recalculated from the found map whenever it
 changes, and once earned they stay earned even if a find is un-marked. "Reset
-found progress" on the Profile screen clears the found map.
+found progress" on the Settings screen clears the found map.
 
-"Export progress" on the Profile screen shares all of the above (minus the
-device id) as a text backup, and "Import progress" reads one back. Import
+"Export" on the Settings screen shares all of the above (minus the
+device id) as a text backup, and "Import" reads one back. Import
 shows what the backup holds first, then either merges it into the device,
 keeping the earlier date for anything both sides have, or replaces everything.
+
+A phone backup carries the same storage, so progress comes back after a
+restore or a move to a new phone without anyone exporting by hand:
+
+- **iOS:** AsyncStorage keeps its files out of iCloud and computer backups
+  unless the Info.plist says otherwise, so `app.config.js` sets
+  `RCTAsyncStorageExcludeFromBackup` to `false`. That is a native setting. It
+  takes a new build to arrive, not `eas update`, and `__tests__/appConfig.test.ts`
+  fails if the key is dropped.
+- **Android:** `app.config.js` does not set `android.allowBackup`, and Expo's
+  default is `true`. Nothing in the build excludes any files, so Android's own
+  backup should already cover the app's storage for guests who have backup
+  turned on. That is read from the config and has not been checked by
+  restoring a phone.
+
+The backup belongs to the guest, under their own Apple or Google account.
+None of it is sent to us. It carries everything in AsyncStorage, which
+includes the install id, the anonymous "Still there?" session, and the note
+that the unlock is owned. Export and import remain the way to move progress
+between an iPhone and an Android phone.
 
 Badges are defined in `src/data/achievements.ts` and come in five kinds:
 
@@ -307,7 +328,8 @@ lists everything: earned, closest to earning, and the rest. Fixed badges the
 shipped content can't satisfy stay out of the lists, and the Badges screen
 says how many are waiting on more content. Earning one shows a toast with
 confetti and a haptic tap, and the badge stays marked as new until it is
-viewed.
+viewed. Badges earned in the same moment share one toast that counts them and
+names the first two, so the header is covered once rather than once per badge.
 
 ## Community sightings
 
@@ -332,10 +354,11 @@ Store Connect requires that URL in TestFlight Test Information before a build
 can go to external testers, and again on the store listing.
 
 Keep it accurate when data handling changes. Today the app stores progress,
-badges, settings, and a random install id on the device only; uses location on
-the device without transmitting it; checks Expo's update service for a new
-guide version when it opens; and sends something to Supabase only when
-someone submits a sighting or taps "Still there?".
+badges, settings, and a random install id on the device, where the guest's own
+phone backup can include them; uses location on the device without
+transmitting it; checks Expo's update service for a new guide version when it
+opens; and sends something to Supabase only when someone submits a sighting or
+taps "Still there?".
 
 ## Lessons Learned
 

@@ -115,7 +115,7 @@ What you get:
 - "Still there?" reports, so everyone can see when a find was last seen.
 - Suggest a find you spotted that is not in the guide yet.
 
-No account and no sign-in. Your progress stays on your phone, with a text
+No account and no sign-in. Your progress is saved on your phone, with a text
 backup you can export and import. No ads, no analytics, no tracking.
 
 Three Little Circles is an independent fan project. It is not affiliated with,

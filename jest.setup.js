@@ -38,9 +38,22 @@ jest.mock('react-native-maps', () => {
     });
     return React.createElement(View, { testID: 'map-view' }, children);
   });
+  // Shared by every pin, and called with the pin's coordinate, so a test can
+  // ask which pin had its label opened.
+  const mockShowCallout = jest.fn();
+  // The pin's own props ride along on the view so a test can read what the
+  // label says, and press it with fireEvent(marker, 'calloutPress').
   const Marker = React.forwardRef((props, ref) => {
-    React.useImperativeHandle(ref, () => ({ showCallout: jest.fn() }));
-    return React.createElement(View, { testID: 'map-marker', accessibilityLabel: props.title });
+    React.useImperativeHandle(ref, () => ({ showCallout: () => mockShowCallout(props.coordinate) }));
+    return React.createElement(View, {
+      testID: 'map-marker',
+      accessibilityLabel: props.accessibilityLabel ?? props.title,
+      title: props.title,
+      description: props.description,
+      pinColor: props.pinColor,
+      coordinate: props.coordinate,
+      onCalloutPress: props.onCalloutPress,
+    });
   });
-  return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google' };
+  return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google', mockShowCallout };
 });
