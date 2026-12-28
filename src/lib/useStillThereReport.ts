@@ -65,15 +65,21 @@ export function useStillThereReport(entryId: string): StillThereReport {
 
   const send = async (status: ConfirmationStatus): Promise<ReportOutcome | undefined> => {
     if (useReportsInFlight.getState().sending[entryId]) return undefined;
-    // Read at the tap, not when the answer comes back: a find the guest
-    // unmarks while the report is on its way stays the way they left it.
-    const wasFound = entryId in useFoundStore.getState().found;
+    // Watch the find while the report is on its way. If the guest marks or
+    // unmarks it in that time, that is their last word on it, and the answer
+    // coming back must not mark it again. Comparing before and after is not
+    // enough: marked then unmarked ends where it began.
+    let touched = false;
+    const stopWatching = useFoundStore.subscribe((now, before) => {
+      if ((entryId in now.found) !== (entryId in before.found)) touched = true;
+    });
     setError(undefined);
     setInFlight(entryId, status);
     let result;
     try {
       result = await sendConfirmation(entryId, status);
     } finally {
+      stopWatching();
       setInFlight(entryId, undefined);
     }
     if (!result.ok) {
@@ -85,7 +91,7 @@ export function useStillThereReport(entryId: string): StillThereReport {
     useConfirmationsStore.getState().record(entryId, status);
     // The same call the Found button makes, so progress and badges follow.
     const { found, toggleFound } = useFoundStore.getState();
-    const markedFound = status === "seen" && !wasFound && !(entryId in found);
+    const markedFound = status === "seen" && !touched && !(entryId in found);
     if (markedFound) toggleFound(entryId);
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     return { ok: true, markedFound };

@@ -439,6 +439,23 @@ describe('EntryDetailScreen found and seen', () => {
     expect(screen.getByRole('button', { name: 'Mark as found' })).toBeTruthy();
   });
 
+  it('leaves the find unmarked when it is marked and unmarked while "Saw it today" is on its way', async () => {
+    let finish: (value: { ok: true }) => void = () => {};
+    mockSend.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(<EntryDetailScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Saw it today' }));
+    // It starts and ends unmarked, but the guest chose that along the way.
+    fireEvent.press(screen.getByRole('button', { name: 'Mark as found' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Found. Tap to unmark.' }));
+    expect(isFound()).toBe(false);
+
+    finish({ ok: true });
+    expect(await screen.findByText('You said you saw it today. Thanks.')).toBeTruthy();
+    expect(myReport()?.status).toBe('seen');
+    expect(isFound()).toBe(false);
+    expect(screen.getByRole('button', { name: 'Mark as found' })).toBeTruthy();
+  });
+
   it('keeps the report when the find is unmarked afterwards', async () => {
     mockSend.mockResolvedValue({ ok: true });
     render(<EntryDetailScreen />);
