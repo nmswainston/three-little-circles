@@ -55,7 +55,7 @@ const PAGES: Page[] = [
 /**
  * The first-launch intro. Waits for the settings store to load so an
  * existing install never sees it flash, and comes back whenever the
- * onboarded flag is cleared ("Show the intro again" on Profile).
+ * onboarded flag is cleared ("Show the intro again" in Settings).
  */
 export default function Onboarding() {
   const hydrated = useHydrated(useSettingsStore);

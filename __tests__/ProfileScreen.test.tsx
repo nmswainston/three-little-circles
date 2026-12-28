@@ -1,10 +1,6 @@
-import fs from 'fs';
-import path from 'path';
 import React from 'react';
-import { Alert, Linking } from 'react-native';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import ProfileScreen from '../src/screens/ProfileScreen';
-import { PRIVACY_POLICY_URL } from '../src/lib/links';
 import { computeUnlocked, getAchievement, useAchievementsStore, visibleBadges } from '../src/store/useAchievementsStore';
 import { getAllEntries } from '../src/data/query';
 import { getChallenges } from '../src/data/challenges';
@@ -35,6 +31,7 @@ beforeEach(() => {
   useFoundStore.setState({ found: {} });
   useAchievementsStore.setState({ unlocked: [], seen: [] });
   delete process.env.EXPO_PUBLIC_FEEDBACK_EMAIL;
+  delete process.env.EXPO_PUBLIC_UNLOCK_ENABLED;
 });
 
 describe('ProfileScreen share', () => {
@@ -109,58 +106,36 @@ describe('ProfileScreen challenges', () => {
   });
 });
 
-describe('ProfileScreen feedback', () => {
-  it('has no feedback section when the build carries no address', () => {
+describe('ProfileScreen settings', () => {
+  it('opens Settings from the gear in the header', () => {
     render(<ProfileScreen />);
-    expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull();
-    expect(screen.queryByText('Feedback')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Settings');
   });
 
-  it('opens a prefilled email to the configured address', () => {
+  // Settings, backup and the unlock used to sit under the progress content.
+  // They live on the Settings screen now, so Profile is only about progress.
+  it('keeps settings, backup, purchases and About off the progress page', () => {
     process.env.EXPO_PUBLIC_FEEDBACK_EMAIL = 'beta@example.com';
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    process.env.EXPO_PUBLIC_UNLOCK_ENABLED = 'true';
+    useFoundStore.setState({ found: { [getAllEntries()[0].id]: 1 } });
     render(<ProfileScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
-    expect(openURL).toHaveBeenCalledTimes(1);
-    const url = openURL.mock.calls[0][0];
-    expect(url.startsWith('mailto:beta@example.com?subject=')).toBe(true);
-    expect(decodeURIComponent(url)).toContain('Three Little Circles feedback');
-    openURL.mockRestore();
-  });
-});
-
-describe('ProfileScreen privacy policy', () => {
-  it('opens the hosted privacy policy from About', () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    render(<ProfileScreen />);
-
-    fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
-    expect(openURL).toHaveBeenCalledTimes(1);
-    expect(openURL).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
-    openURL.mockRestore();
-  });
-
-  it('shows the address when no browser will open it', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    render(<ProfileScreen />);
-
-    fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
-    expect(alert.mock.calls[0][1]).toContain(PRIVACY_POLICY_URL);
-    openURL.mockRestore();
-    alert.mockRestore();
-  });
-
-  // The stores ask for the same policy on the listing and inside the app, so
-  // the link, the page it serves, and the store guides have to agree.
-  it('points at the page in docs/ that the store guides list', () => {
-    const root = path.join(__dirname, '..');
-    expect(PRIVACY_POLICY_URL.endsWith('/privacy.html')).toBe(true);
-    expect(fs.existsSync(path.join(root, 'docs', 'privacy.html'))).toBe(true);
-    for (const guide of ['TESTFLIGHT.md', 'PLAY_STORE.md']) {
-      expect(fs.readFileSync(path.join(root, guide), 'utf8')).toContain(PRIVACY_POLICY_URL);
+    const headings = screen.getAllByRole('header').map((h) => String(h.props.children));
+    expect(headings).toEqual(['Profile', 'Badges', 'Challenges', 'By park', 'Community']);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Privacy policy' })).toBeNull();
+    for (const label of ['Export a backup', 'Import a backup', 'Send feedback']) {
+      expect(screen.queryByRole('button', { name: label })).toBeNull();
     }
+    for (const copy of ['Restore purchases', 'Show the intro again', 'Reset found progress']) {
+      expect(screen.queryByText(copy)).toBeNull();
+    }
+  });
+
+  it('still takes a suggestion from Community', () => {
+    render(<ProfileScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Suggest a find' }));
+    expect(mockNavigate).toHaveBeenCalledWith('SubmitSighting', undefined);
   });
 });
