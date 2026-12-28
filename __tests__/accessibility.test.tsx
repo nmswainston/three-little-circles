@@ -2,6 +2,7 @@ import React from 'react';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import AchievementToast from '../src/components/AchievementToast';
 import TabBar from '../src/components/layout/TabBar';
 import Chip from '../src/components/ui/Chip';
 import EntryRow from '../src/components/EntryRow';
@@ -10,7 +11,7 @@ import ProfileScreen from '../src/screens/ProfileScreen';
 import SettingsScreen from '../src/screens/SettingsScreen';
 import { getAllEntries } from '../src/data/query';
 import { isConfirmed } from '../src/data/confirmations';
-import { useAchievementsStore } from '../src/store/useAchievementsStore';
+import { getAchievement, useAchievementsStore } from '../src/store/useAchievementsStore';
 import { useConfirmationsStore } from '../src/store/useConfirmationsStore';
 import { useFoundStore } from '../src/store/useFoundStore';
 import { useSettingsStore } from '../src/store/useSettingsStore';
@@ -51,7 +52,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mockSend.mockReset();
-  useAchievementsStore.setState({ unlocked: [], seen: [] });
+  useAchievementsStore.setState({ unlocked: [], seen: [], showing: [], pending: [] });
   useConfirmationsStore.setState({ reported: {} });
   useFoundStore.setState({ found: {} });
   delete process.env.EXPO_PUBLIC_FEEDBACK_EMAIL;
@@ -166,6 +167,50 @@ describe('still there card', () => {
 
     finish({ ok: true });
     expect(await screen.findByText(/you couldn't find it/)).toBeTruthy();
+  });
+});
+
+describe('achievement toast', () => {
+  const first = getAchievement('FIRST_FIND')!;
+  const land = getAchievement('LAND_COMPLETE')!;
+
+  // The toast runs a timer and a slide; fake timers keep both inside the test.
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  async function earn(showing: string[]) {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    // The test setup already stubs this call, so the spy arrives holding every
+    // announcement made earlier in the file. Count from here.
+    announce.mockClear();
+    render(<AchievementToast />);
+    await act(async () => {});
+    act(() => {
+      useAchievementsStore.setState({ showing });
+    });
+    return announce;
+  }
+
+  it('announces a badge by name', async () => {
+    const announce = await earn(['FIRST_FIND']);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith(`Badge unlocked: ${first.title}`);
+    announce.mockRestore();
+  });
+
+  // One announcement with the words on the toast, rather than three read
+  // out one after another over whatever the guest was doing.
+  it('announces badges that landed together once, as the toast reads', async () => {
+    const announce = await earn(['FIRST_FIND', 'LAND_COMPLETE', 'ATTRACTION_COMPLETE']);
+    const words = `3 badges unlocked: ${first.title}, ${land.title} and 1 more`;
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith(words);
+    expect(screen.getByRole('button', { name: `${words}. Tap to dismiss.` })).toBeTruthy();
+    announce.mockRestore();
   });
 });
 
