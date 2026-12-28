@@ -1,8 +1,10 @@
 import {
   distanceMeters,
   distanceLabel,
+  groupBySpot,
   nearest,
   sortByDistance,
+  spotKey,
   unitsForRegion,
   WALK_METERS_PER_MINUTE,
   WALKING_RANGE_METERS,
@@ -106,5 +108,57 @@ describe('sortByDistance and nearest', () => {
     const sorted = sortByDistance(entries, origin);
     expect(sorted).toHaveLength(entries.filter((e) => e.coordinates).length);
     expect(nearest(entries, origin)?.item).toBe(sorted[0].item);
+  });
+});
+
+describe('groupBySpot', () => {
+  const railway = { latitude: 33.81521, longitude: -117.91846 };
+  const items: Spot[] = [
+    { id: 'first', coordinates: railway },
+    { id: 'elsewhere', coordinates: { latitude: 33.8121, longitude: -117.919 } },
+    { id: 'none' },
+    { id: 'second', coordinates: { ...railway } },
+  ];
+
+  it('puts items that share a point on one spot, in the order they came', () => {
+    const spots = groupBySpot(items);
+    expect(spots.map((s) => s.items.map((i) => i.id))).toEqual([['first', 'second'], ['elsewhere']]);
+    expect(spots[0].coordinates).toEqual(railway);
+    expect(spots[0].key).toBe(spotKey(railway));
+  });
+
+  it('leaves out items without coordinates', () => {
+    expect(groupBySpot([{ id: 'none' } as Spot])).toEqual([]);
+    expect(groupBySpot(items).flatMap((s) => s.items).some((i) => i.id === 'none')).toBe(false);
+  });
+
+  it('counts points that agree to five decimals as one spot, and no closer', () => {
+    // The sixth decimal is about a hand's width, far finer than a building.
+    const a = { latitude: 28.418101, longitude: -81.584302 };
+    const b = { latitude: 28.418104, longitude: -81.584298 };
+    const nextDoor = { latitude: 28.41811, longitude: -81.5843 };
+    expect(spotKey(a)).toBe(spotKey(b));
+    expect(spotKey(a)).not.toBe(spotKey(nextDoor));
+    const spots = groupBySpot([{ coordinates: a }, { coordinates: nextDoor }, { coordinates: b }]);
+    expect(spots.map((s) => s.items.length)).toEqual([2, 1]);
+    // The pin goes where the first item says, not on a rounded point.
+    expect(spots[0].coordinates).toBe(a);
+  });
+
+  it('gives a point just either side of zero the same key', () => {
+    expect(spotKey({ latitude: -0.000001, longitude: 0.000001 })).toBe(spotKey({ latitude: 0, longitude: 0 }));
+  });
+
+  it('handles the shipped content: every pinned entry sits on exactly one spot', () => {
+    const pinned = getAllEntries().filter((e) => e.coordinates);
+    const spots = groupBySpot(getAllEntries());
+    expect(spots.flatMap((s) => s.items)).toHaveLength(pinned.length);
+    expect(new Set(spots.flatMap((s) => s.items.map((e) => e.id))).size).toBe(pinned.length);
+    expect(new Set(spots.map((s) => s.key)).size).toBe(spots.length);
+    // Coordinates are per building, so finds stack up: far fewer spots than finds.
+    expect(spots.length).toBeLessThan(pinned.length);
+    for (const spot of spots) {
+      for (const entry of spot.items) expect(spotKey(entry.coordinates!)).toBe(spot.key);
+    }
   });
 });
