@@ -66,7 +66,7 @@ Screenshots are from the web build at phone width.
 - Badges with progress bars: a Hunter badge that levels up from Bronze to Platinum, skills (hard finds, queues, a Hidden Surprise, a same-day streak, two regions), each park, each challenge, and four secret badges that stay hidden until earned. A card at the top of the Parks tab points at the next one to earn. Badges the content can't reach yet stay hidden until it can
 - Challenges: themed hunts such as Walt's Originals or one find in every World Showcase pavilion, each with a dot per find, its own badge, and a map of just its finds
 - A three-page intro on first launch, and "Show the intro again" on Profile
-- Progress persists on the device, no sign-in required
+- Progress persists on the device and rides along in the phone's own backup, no sign-in required
 - Map of pinned entries on mobile, with the same entries listed on web
 - A "Did you know?" section on each park with history and trivia about the park itself
 - One JSON file per entry, validated and compiled at build time
@@ -283,6 +283,26 @@ device id) as a text backup, and "Import progress" reads one back. Import
 shows what the backup holds first, then either merges it into the device,
 keeping the earlier date for anything both sides have, or replaces everything.
 
+A phone backup carries the same storage, so progress comes back after a
+restore or a move to a new phone without anyone exporting by hand:
+
+- **iOS:** AsyncStorage keeps its files out of iCloud and computer backups
+  unless the Info.plist says otherwise, so `app.config.js` sets
+  `RCTAsyncStorageExcludeFromBackup` to `false`. That is a native setting. It
+  takes a new build to arrive, not `eas update`, and `__tests__/appConfig.test.ts`
+  fails if the key is dropped.
+- **Android:** `app.config.js` does not set `android.allowBackup`, and Expo's
+  default is `true`. Nothing in the build excludes any files, so Android's own
+  backup should already cover the app's storage for guests who have backup
+  turned on. That is read from the config and has not been checked by
+  restoring a phone.
+
+The backup belongs to the guest, under their own Apple or Google account.
+None of it is sent to us. It carries everything in AsyncStorage, which
+includes the install id, the anonymous "Still there?" session, and the note
+that the unlock is owned. Export and import remain the way to move progress
+between an iPhone and an Android phone.
+
 Badges are defined in `src/data/achievements.ts` and come in five kinds:
 
 - **Hunter**, one badge with four levels: Bronze, Silver, Gold, and Platinum
@@ -332,10 +352,11 @@ Store Connect requires that URL in TestFlight Test Information before a build
 can go to external testers, and again on the store listing.
 
 Keep it accurate when data handling changes. Today the app stores progress,
-badges, settings, and a random install id on the device only; uses location on
-the device without transmitting it; checks Expo's update service for a new
-guide version when it opens; and sends something to Supabase only when
-someone submits a sighting or taps "Still there?".
+badges, settings, and a random install id on the device, where the guest's own
+phone backup can include them; uses location on the device without
+transmitting it; checks Expo's update service for a new guide version when it
+opens; and sends something to Supabase only when someone submits a sighting or
+taps "Still there?".
 
 ## Lessons Learned
 

@@ -83,10 +83,12 @@ Review. Paste the review notes below when it asks.
 - Home screen name. "Three Little Circles" is longer than iOS shows under an
   icon, so it will be cut short on the home screen. A shorter
   `CFBundleDisplayName` is a branding call, not a technical one.
-- App Privacy answers. Apple only counts data that leaves the phone, so
-  location is "not collected": it is read on the device to place you on the
-  map and is never sent. What does leave the phone, all of it for app
-  functionality and none of it for tracking:
+- App Privacy answers. Apple only counts data that leaves the phone for us
+  or a service we use, so location is "not collected": it is read on the
+  device to place you on the map and is never sent. Progress is "not
+  collected" too. An iPhone backup carries it, but that backup goes to the
+  guest's own iCloud or computer, where we cannot read it. What the app does
+  send, all of it for app functionality and none of it for tracking:
   - Contact Info, Name: only if the person types one and ticks the credit
     box on a suggestion.
   - User Content, Photos and Other User Content: the suggestion itself
@@ -128,7 +130,7 @@ also carries a confidence rating, so you know the difference between a sighting
 that is well established and one that is a lead.
 
 Tap Found to mark something off. Progress and badges are worked out from your
-finds and stay on your phone. There is no account and no sign-in.
+finds and saved on your phone. There is no account and no sign-in.
 
 This build covers 762 entries, 643 Hidden Mickeys and 119 other hidden
 details, across Magic Kingdom, EPCOT, Disney's Hollywood Studios, Disney's
@@ -178,8 +180,11 @@ on:
   hidden, so tell me if you see one that looks impossible.
 - Share progress, from Profile, from a park, or from a single entry.
 - Backup, under Profile. It exports your progress as a block of text. Send it to
-  yourself, then import it back. This is the only way to move progress between
-  phones right now, so I would like to know it survives a round trip.
+  yourself, then import it back. An iPhone backup carries your progress as well
+  from this build on, but this is still the way to move it by hand, or to an
+  Android phone, so I would like to know it survives a round trip. And if you
+  restore this iPhone from a backup or set up a new one from it, tell me
+  whether your finds came with you.
 
 **In a park, if you are going**
 
