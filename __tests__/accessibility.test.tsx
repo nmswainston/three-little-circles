@@ -1,7 +1,7 @@
 import React from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import TabBar from '../src/components/layout/TabBar';
 import Chip from '../src/components/ui/Chip';
 import EntryRow from '../src/components/EntryRow';
@@ -65,6 +65,35 @@ describe('tab bar', () => {
     const props = renderTabBar();
     fireEvent.press(screen.getByRole('tab', { name: 'Map' }));
     expect(props.navigation.navigate).toHaveBeenCalledWith('MapTab', undefined);
+  });
+
+  // The icon mock in jest.setup.js prints each icon's name as text, ahead of
+  // the tab's label, so the first text inside a tab is its icon.
+  function iconNames(focused: number): string[] {
+    renderTabBar(focused);
+    const names = screen.getAllByRole('tab').map((tab) => within(tab).getAllByText(/./)[0].props.children);
+    screen.unmount();
+    return names;
+  }
+
+  it('gives every tab an icon of its own, filled when focused and outlined when not', () => {
+    const shown = [iconNames(0), iconNames(1), iconNames(2)];
+    expect(shown).toEqual([
+      ['ticket', 'map-outline', 'person-circle-outline'],
+      ['ticket-outline', 'map', 'person-circle-outline'],
+      ['ticket-outline', 'map-outline', 'person-circle'],
+    ]);
+
+    // Parks and Map sit side by side. If two tabs share a glyph, a guest has
+    // to read the labels to tell them apart. Three tabs with a filled and an
+    // outlined icon each should come to six different glyphs.
+    const used = [...new Set(shown.flat())];
+    expect(used).toHaveLength(6);
+
+    // The mock prints any name it is given, so check these against the real
+    // font too: a name the font lacks shows as a question mark on a phone.
+    const glyphs = require('@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json');
+    for (const name of used) expect(glyphs).toHaveProperty(name);
   });
 });
 
