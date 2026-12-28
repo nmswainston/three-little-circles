@@ -114,9 +114,12 @@ What you get:
 - Progress for every park, and badges to earn along the way.
 - "Still there?" reports, so everyone can see when a find was last seen.
 - Suggest a find you spotted that is not in the guide yet.
+- Optional sync: sign in with an email code to keep your finds and badges on
+  every phone you use.
 
-No account and no sign-in. Your progress is saved on your phone, with a text
-backup you can export and import. No ads, no analytics, no tracking.
+No account needed. Your progress is saved on your phone, with a text backup
+you can export and import. Sync is optional and uses only your email address,
+no password. No ads, no analytics, no tracking.
 
 Three Little Circles is an independent fan project. It is not affiliated with,
 endorsed by, or sponsored by The Walt Disney Company or any other theme park
@@ -158,7 +161,10 @@ release goes out, including internal testing.*
 **Ads:** No, the app does not contain ads.
 
 **App access:** All functionality is available without special access. No
-login, no demo account needed.
+login, no demo account needed. Optional sync signs in with a one-time code
+emailed to any address, and nothing in the app depends on it. If the reviewer
+wants to try it: Settings, Sync across devices, enter an email they can read,
+and type the six digit code. They can delete that account in the same screen.
 
 **Content rating:** fill in the questionnaire as a Reference, News, or
 Educational app. Answer no to violence, sexuality, language, controlled
@@ -218,3 +224,10 @@ language. Rewrite for each release.*
 First release. A field guide to more than 700 Hidden Mickeys and other hidden
 details, with step-by-step hints, a park map, badges, and "Still there?"
 reports.
+
+*For the release that adds sync (use instead of the above):*
+
+New: optional sync. Sign in with an email code under Settings, Sync across
+devices, and your finds and badges follow you to every phone you use. No
+password, and the app works the same without it. You can sign out or delete
+your account from the same screen.
