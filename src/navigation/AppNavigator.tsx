@@ -11,6 +11,7 @@ import MapScreen from '../screens/MapScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import ImportProgressScreen from '../screens/ImportProgressScreen';
+import SyncScreen from '../screens/SyncScreen';
 import BadgesScreen from '../screens/BadgesScreen';
 import ChallengeDetailScreen from '../screens/ChallengeDetailScreen';
 
@@ -52,6 +53,7 @@ function ProfileStackNavigator() {
       <ProfileStack.Screen name="EntryDetail" component={EntryDetailScreen} options={{ title: 'Hidden find' }} />
       <ProfileStack.Screen name="SubmitSighting" component={SubmitSightingScreen} options={{ title: 'Suggest a find' }} />
       <ProfileStack.Screen name="ImportProgress" component={ImportProgressScreen} options={{ title: 'Import progress' }} />
+      <ProfileStack.Screen name="SyncAccount" component={SyncScreen} options={{ title: 'Sync' }} />
     </ProfileStack.Navigator>
   );
 }

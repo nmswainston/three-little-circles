@@ -321,6 +321,7 @@ describe('settings', () => {
         'Night',
         'Unlock every park',
         'Restore purchases',
+        'Sync across devices',
         'Export a backup',
         'Import a backup',
         'Send feedback',

@@ -1,7 +1,7 @@
 import { useFoundStore } from "./useFoundStore";
 import { useAchievementsStore } from "./useAchievementsStore";
 import { useConfirmationsStore } from "./useConfirmationsStore";
-import { SyncData, foundFromTrails, mergeSyncData, reconcileTrails } from "../lib/sync";
+import { SyncData, foundFromTrails, mergeSyncData, reconcileTrails, syncDataEqual } from "../lib/sync";
 import { backupStoresHydrated, STILL_LOADING_MESSAGE } from "./backup";
 
 function assertHydrated(): void {
@@ -29,7 +29,10 @@ export function readSyncData(now: number = Date.now()): SyncData {
  * badges, only toasts ones that really are new.
  */
 export function applySyncData(merged: SyncData, now: number = Date.now()): void {
-  const next = mergeSyncData(readSyncData(now), merged);
+  const current = readSyncData(now);
+  const next = mergeSyncData(current, merged);
+  // Nothing new to apply. Writing anyway would wake the auto-sync listener, which would sync again.
+  if (syncDataEqual(next, current)) return;
   useAchievementsStore.setState({
     unlocked: next.achievements.unlocked,
     earnedAt: next.achievements.earnedAt,
