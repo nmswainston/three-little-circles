@@ -116,8 +116,12 @@ export default function SyncScreen() {
 
   const leave = async () => {
     setBusy(true);
-    await signOut();
+    const result = await signOut();
     setBusy(false);
+    if (!result.ok) {
+      notify("Couldn't sign out", result.message);
+      return;
+    }
     setEmail("");
     setStep({ name: "email" });
   };

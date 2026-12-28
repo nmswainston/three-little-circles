@@ -113,48 +113,82 @@ export async function confirmCode(email: string, code: string, mode: CodeMode): 
   }
 }
 
-let inFlight: Promise<SyncOutcome | { ok: false; reason: "signed-out"; message: string }> | undefined;
+type SyncResult = SyncOutcome | { ok: false; reason: "signed-out"; message: string };
+
+let inFlight: Promise<SyncResult> | undefined;
+let askedDuringPass = false;
+
+async function syncPass(): Promise<SyncResult> {
+  try {
+    const account = await getAccount();
+    if (!account) return { ok: false as const, reason: "signed-out" as const, message: "Not signed in." };
+    const outcome = await runSync({
+      transport: createSupabaseTransport(supabase, account.userId),
+      readLocal: () => readSyncData(),
+      writeLocal: (merged) => applySyncData(merged),
+    });
+    if (outcome.ok) useSyncStatusStore.getState().setLastSyncedAt(Date.now());
+    return outcome;
+  } catch (error) {
+    // readSyncData throws while the stores are still loading.
+    return {
+      ok: false as const,
+      reason: "network" as const,
+      message: error instanceof Error ? error.message : OFFLINE,
+    };
+  }
+}
 
 /**
- * Runs one sync pass for the signed-in account. Calls made while one is
- * already running share it, so several changes in a row make one request.
+ * Runs one sync pass for the signed-in account. A call made while a pass is
+ * already running shares it, and also asks for one more pass once it ends,
+ * because progress marked during the running pass may have missed it.
  */
-export function syncNow(): Promise<SyncOutcome | { ok: false; reason: "signed-out"; message: string }> {
-  if (inFlight) return inFlight;
+export function syncNow(): Promise<SyncResult> {
+  if (inFlight) {
+    askedDuringPass = true;
+    return inFlight;
+  }
   inFlight = (async () => {
     try {
-      const account = await getAccount();
-      if (!account) return { ok: false as const, reason: "signed-out" as const, message: "Not signed in." };
-      const outcome = await runSync({
-        transport: createSupabaseTransport(supabase, account.userId),
-        readLocal: () => readSyncData(),
-        writeLocal: (merged) => applySyncData(merged),
-      });
-      if (outcome.ok) useSyncStatusStore.getState().setLastSyncedAt(Date.now());
+      let outcome: SyncResult;
+      do {
+        askedDuringPass = false;
+        outcome = await syncPass();
+      } while (askedDuringPass && outcome.ok);
       return outcome;
-    } catch (error) {
-      // readSyncData throws while the stores are still loading.
-      return {
-        ok: false as const,
-        reason: "network" as const,
-        message: error instanceof Error ? error.message : OFFLINE,
-      };
     } finally {
       inFlight = undefined;
+      askedDuringPass = false;
     }
   })();
   return inFlight;
 }
 
-/** Signs out. Progress stays on this device; the synced copy stays on the server. */
-export async function signOut(): Promise<void> {
+/**
+ * Signs out. Progress stays on this device; the synced copy stays on the server.
+ * Supabase returns an error instead of throwing when it is offline, and then
+ * keeps the session, so the local session is cleared explicitly. Only when
+ * even that fails does this report a problem, so the screen never says
+ * "signed out" while the device could still upload.
+ */
+export async function signOut(): Promise<{ ok: true } | Failed> {
   try {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      const local = await supabase.auth.signOut({ scope: "local" });
+      if (local.error) return { ok: false, message: "Couldn't sign out. Try again." };
+    }
   } catch {
-    // Signing out on a device that cannot reach the server still clears the local session below.
-    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    try {
+      const local = await supabase.auth.signOut({ scope: "local" });
+      if (local.error) return { ok: false, message: "Couldn't sign out. Try again." };
+    } catch {
+      return { ok: false, message: "Couldn't sign out. Try again." };
+    }
   }
   useSyncStatusStore.getState().setLastSyncedAt(undefined);
+  return { ok: true };
 }
 
 /** Deletes the account and its synced copy on the server, then signs out here. Progress on this device is kept. */

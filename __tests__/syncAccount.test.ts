@@ -125,6 +125,25 @@ describe('signOut and deleteAccount', () => {
     expect(useSyncStatusStore.getState().lastSyncedAt).toBeUndefined();
   });
 
+  it('clears the local session when the server sign-out comes back with an error', async () => {
+    useSyncStatusStore.setState({ lastSyncedAt: 5 });
+    mockAuth.signOut
+      .mockResolvedValueOnce({ error: { message: 'offline' } })
+      .mockResolvedValueOnce({ error: null });
+    const result = await signOut();
+    expect(mockAuth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+    expect(result).toEqual({ ok: true });
+    expect(useSyncStatusStore.getState().lastSyncedAt).toBeUndefined();
+  });
+
+  it('reports a failure, and stays signed in, when even the local sign-out fails', async () => {
+    useSyncStatusStore.setState({ lastSyncedAt: 5 });
+    mockAuth.signOut.mockResolvedValue({ error: { message: 'nope' } });
+    const result = await signOut();
+    expect(result.ok).toBe(false);
+    expect(useSyncStatusStore.getState().lastSyncedAt).toBe(5);
+  });
+
   it('deletes through the edge function, then signs out locally', async () => {
     mockInvoke.mockResolvedValue({ data: {}, error: null });
     const result = await deleteAccount();
