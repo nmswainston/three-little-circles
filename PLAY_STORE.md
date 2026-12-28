@@ -189,8 +189,9 @@ Overview questions:
 | --- | --- |
 | Does the app collect or share any required user data types? | Yes |
 | Is all collected data encrypted in transit? | Yes (HTTPS to Supabase) |
-| Which account creation methods does the app support? | None. There is no sign-up or login. The anonymous Supabase session is created by the app, not by the person, and holds no profile |
-| Can users request that their data be deleted? | Yes, by email, as the privacy policy says |
+| Which account creation methods does the app support? | Username/password: no. Other: **email one-time code**. An account is optional and only used for sync. Without it the app uses an anonymous Supabase session that holds no profile |
+| Can users request that their data be deleted? | Yes. In the app (Settings, Sync, Delete my account), and by email, as the privacy policy says |
+| Delete account URL (Play asks for a web link when an app has accounts) | Use the privacy policy page. Its Sync section and Your choices explain deleting in the app, and the email address covers the rest. A dedicated page is nicer if Play pushes back |
 
 Data types collected. For every one: collected, not shared (Supabase stores it
 on our behalf as a service provider, which Google does not count as sharing),
@@ -204,9 +205,11 @@ compliance** as well for Device or other IDs, since the ids also limit spam.
 | Photos and videos | Photos | The photo attached to a suggestion, if any |
 | App activity | Other user-generated content | The suggestion text and choices, and each "Still there?" answer |
 | Device or other IDs | Device or other IDs | The random install id sent with suggestions, and the anonymous session id used for reports |
+| Personal info | Email address | Only if the person signs in to sync. Collected, not shared (Supabase stores it and Resend delivers the code email, both as service providers), optional, used for **App functionality** and **Account management** |
+| App activity | Other user-generated content | Already listed above. Synced finds and badges and each reported entry also count here, so the same row covers them |
 
-Nothing is used for analytics, advertising, personalization, or account
-management.
+Nothing is used for analytics, advertising, or personalization. Account
+management applies to the email address only.
 
 ---
 
