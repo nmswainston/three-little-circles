@@ -285,6 +285,28 @@ describe('MapScreen opened from a find', () => {
     expect(listedIds()[0]).toBe(entry.id);
   });
 
+  it('brings the pin of a find back when "See on map" is asked again after locating', async () => {
+    mockSetParams.mockImplementation((next: typeof mockRouteParams) => {
+      mockRouteParams = { ...mockRouteParams, ...next };
+    });
+    const entry = shared.items[0];
+    mockRouteParams = { focusEntryId: entry.id };
+    render(<MapScreen />);
+    expect(listedIds()[0]).toBe(entry.id);
+
+    // Locating puts the pin's list away for the closest-first one. The park
+    // does not change, so nothing else has cleared the request.
+    fireEvent.press(screen.getByLabelText('Show my location'));
+    expect(await screen.findByText('Closest to you')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: CLOSE_SPOT })).toBeNull();
+
+    // Back on the find, "See on map" again: the same request as before.
+    mockRouteParams = { ...mockRouteParams, focusEntryId: entry.id };
+    screen.rerender(<MapScreen />);
+    expect(screen.getByRole('button', { name: CLOSE_SPOT })).toBeTruthy();
+    expect(listedIds()[0]).toBe(entry.id);
+  });
+
   it('opens the label of a find with a pin to itself and lists nothing extra', () => {
     mockRouteParams = { focusEntryId: lone.items[0].id };
     render(<MapScreen />);

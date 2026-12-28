@@ -99,6 +99,9 @@ export default function MapScreen() {
       setFocusId(undefined);
       // Asking where you are is asking for the closest-first list.
       setSelectedSpotKey(undefined);
+      // The request that selected the pin is spent too. Left in place, "See
+      // on map" for the same find would change nothing and bring nothing back.
+      if (route.params?.focusEntryId) navigation.setParams({ focusEntryId: undefined });
       const closest = nearest(getAllEntries(), here);
       if (selectedParkId && closest && closest.meters <= WALKING_RANGE_METERS && closest.item.parkId !== selectedParkId) {
         handleSelectPark(closest.item.parkId);
