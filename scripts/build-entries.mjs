@@ -127,6 +127,9 @@ function validateEntry(file, e) {
   checkEnum(file, "locationType", e.locationType, ENUMS.locationType, false);
   checkEnum(file, "difficulty", e.difficulty, ENUMS.difficulty, false);
   checkEnum(file, "areaContext", e.areaContext, ENUMS.areaContext);
+  if (e.sceneOrder !== undefined && (!Number.isInteger(e.sceneOrder) || e.sceneOrder < 1)) {
+    fail(file, `"sceneOrder" must be a whole number of 1 or more (got ${JSON.stringify(e.sceneOrder)})`);
+  }
   checkEnum(file, "confidence", e.confidence, ENUMS.confidence);
   checkEnum(file, "verification", e.verification, ENUMS.verification);
   checkEnum(file, "status", e.status, ENUMS.status);
@@ -467,12 +470,45 @@ function render(entries) {
 function loadDestinations() {
   const list = JSON.parse(readFileSync(destinationsFile, "utf8"));
   return {
+    list,
     parkIds: new Set(list.map((d) => d.parkId)),
     regions: new Set(list.map((d) => d.region)),
   };
 }
 
-function validateFact(file, f, destinations) {
+// A destination's landOrder is the order the app and the kit list its lands,
+// clockwise from the gate. A land may be listed before its first entry
+// lands, so an id without entries is fine; a land with entries that is
+// missing from the order is worth a note, since it sorts after the listed ones.
+function validateLandOrder(entries) {
+  // A content set without a destinations file (the test fixtures) has no order to check.
+  if (!existsSync(destinationsFile)) return;
+  const destinations = loadDestinations();
+  const file = "content/destinations.json";
+  const landsByPark = new Map();
+  for (const e of entries) {
+    if (!landsByPark.has(e.parkId)) landsByPark.set(e.parkId, new Map());
+    landsByPark.get(e.parkId).set(e.landId, e.display?.landName ?? e.landId);
+  }
+  for (const d of destinations.list) {
+    if (d.landOrder === undefined) continue;
+    if (!Array.isArray(d.landOrder) || d.landOrder.some((l) => typeof l !== "string")) {
+      fail(file, `"landOrder" for ${d.parkId} must be an array of land ids`);
+      continue;
+    }
+    const lands = landsByPark.get(d.parkId) ?? new Map();
+    const seen = new Set();
+    for (const landId of d.landOrder) {
+      if (seen.has(landId)) fail(file, `"landOrder" for ${d.parkId} lists ${landId} twice`);
+      seen.add(landId);
+    }
+    for (const [landId, name] of lands) {
+      if (!seen.has(landId)) console.log(`note: ${d.parkId} land ${landId} (${name}) is not in its landOrder and will sort after the listed lands`);
+    }
+  }
+}
+
+function validateFact(file, f, destinations, attractionKeys) {
   if (typeof f !== "object" || f === null || Array.isArray(f)) {
     fail(file, "must be a JSON object");
     return;
@@ -499,6 +535,23 @@ function validateFact(file, f, destinations) {
     fail(file, `"region" "${f.region}" is not listed in content/destinations.json`);
   }
 
+  // A fact about one attraction names the park, land, and attraction of
+  // entries that already exist, so it has somewhere to show.
+  const hasLand = f.landId !== undefined;
+  const hasAttraction = f.attractionId !== undefined;
+  if (hasLand !== hasAttraction) {
+    fail(file, `set "landId" and "attractionId" together or not at all`);
+  } else if (hasAttraction) {
+    if (!hasPark) fail(file, `an attraction fact needs "parkId", not "region"`);
+    for (const field of ["landId", "attractionId"]) {
+      if (!isNonEmptyString(f[field])) fail(file, `"${field}" must be a non-empty string`);
+    }
+    const key = `${f.parkId}/${f.landId}/${f.attractionId}`;
+    if (hasPark && isNonEmptyString(f.landId) && isNonEmptyString(f.attractionId) && !attractionKeys.has(key)) {
+      fail(file, `no entry has parkId/landId/attractionId "${key}"`);
+    }
+  }
+
   for (const field of ["createdAtISO", "updatedAtISO"]) {
     if (f[field] !== undefined && Number.isNaN(Date.parse(f[field]))) {
       fail(file, `"${field}" must be an ISO 8601 date string`);
@@ -506,10 +559,11 @@ function validateFact(file, f, destinations) {
   }
 }
 
-function loadFacts() {
+function loadFacts(entries) {
   // The facts folder is optional so a content set without any still builds.
   if (!existsSync(factsDir)) return [];
   const destinations = loadDestinations();
+  const attractionKeys = new Set(entries.map((e) => `${e.parkId}/${e.landId}/${e.attractionId}`));
   const files = readdirSync(factsDir).filter((f) => f.endsWith(".json")).sort();
   const facts = [];
   const seenIds = new Map();
@@ -522,7 +576,7 @@ function loadFacts() {
       fail(rel, `invalid JSON (${err.message})`);
       continue;
     }
-    validateFact(rel, parsed, destinations);
+    validateFact(rel, parsed, destinations, attractionKeys);
     if (parsed && typeof parsed.id === "string") {
       if (seenIds.has(parsed.id)) fail(rel, `duplicate id "${parsed.id}" (also in ${seenIds.get(parsed.id)})`);
       seenIds.set(parsed.id, rel);
@@ -706,7 +760,8 @@ function renderChallenges(challenges) {
 }
 
 const entries = loadEntries();
-const facts = loadFacts();
+validateLandOrder(entries);
+const facts = loadFacts(entries);
 const challenges = loadChallenges(entries);
 const orphans = unusedImages(entries);
 for (const name of orphans) console.log(`note: content/images/${name} is not referenced by any entry yet`);

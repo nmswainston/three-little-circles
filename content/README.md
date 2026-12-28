@@ -115,6 +115,7 @@ Fields are listed in the order they go in the file.
 | `locationType` | yes | `Queue`, `Ride`, `Pre-show`, `Outdoor`, `Indoor` |
 | `difficulty` | yes | `Easy`, `Medium`, `Hard` |
 | `areaContext` | no | `Entrance`, `Queue`, `Loading`, `Ride`, `Dock`, `Post-show`, `Exit`, `Lobby`, `Walkway`, `Outdoor Display`, `Shop` |
+| `sceneOrder` | no | a whole number from 1: where the find falls within its area, counting from the start of the ride, queue, or walk. Numbered finds list first in that order; the rest follow in content order. Two finds in the same scene can share a number. |
 | `description` | yes | free text |
 | `whereToLook` | yes | `scene` and `exactSpot` required, `orientation` optional: `Upright`, `Upside-down`, `Sideways` |
 | `bestTip` | no | free text |
@@ -123,7 +124,7 @@ Fields are listed in the order they go in the file.
 | `confidence` | no | `Obvious`, `Strong`, `Interpretive` |
 | `verification` | no | `In-person`, `Photo`, `Community`, `Documented` (appears in official park material), `Unknown` |
 | `verifiedAtISO` | no | ISO 8601 date of the in-person or photo confirmation |
-| `status` | no | `Current`, `Unverified` (desk researched, not yet checked in person), `Seasonal`, `Variable` (depends on props that move), `Removed` (kept for history, gone from the park). Shown as a chip on the detail screen except for `Current`. |
+| `status` | no | `Current`, `Unverified` (desk researched, not yet checked in person), `Seasonal`, `Variable` (depends on props that move), `Removed` (kept for history, gone from the park). `Seasonal`, `Variable` and `Removed` show as a warning chip on the detail screen. `Unverified` shows as one plain line at the top of the entry, saying where the report came from and that it has not been checked in person, until guest reports confirm the find. `Current` shows nothing. |
 | `accessNotes` | no | free text: what a guest needs to reach the spot, such as resort or dining access |
 | `coordinates` | no | `latitude` and `longitude` as decimal degrees. Entries without coordinates are listed on the map screen but not pinned. |
 | `image` | no | `file` (a photo in `content/images/`), `alt` (required, what it shows), `credit` (optional). See [content/images/README.md](images/README.md) for the rules. Blurred in the app until revealed while hints are on. |
@@ -162,14 +163,18 @@ Each fact is one JSON file under `content/facts/`. Copy
 | `id` | yes | kebab-case slug, unique across all facts, must match the file name |
 | `parkId` | one of | a `parkId` from `destinations.json`; the fact shows on that Park screen |
 | `region` | one of | a region from `destinations.json`; the fact shows on every theme park in that region, after the park's own facts. Catch-all areas with a `_bucket` id, such as the resorts and the shopping district, show only their own facts |
+| `landId`, `attractionId` | together | with `parkId`, the ids of an attraction that already has entries. The fact then shows on every find at that attraction, in an "About" card under the find's own fun facts, and stays off the Park screen |
 | `title` | yes | a few words |
 | `body` | yes | two to four sentences |
 | `createdAtISO`, `updatedAtISO` | no | ISO 8601 timestamps |
 
 Set exactly one of `parkId` or `region`. Use `region` for resort-wide history
 such as how the Florida land was assembled, and `parkId` for anything specific
-to one park. Facts are shown in id order, so a numeric or alphabetical prefix
-controls the order within a park if you need one.
+to one park. Add `landId` and `attractionId` for the history of one ride,
+show, or shop: when it opened, what it replaced, how it was built. Keep it to
+the attraction itself; anything you find inside it is an entry. Facts are
+shown in id order, so a numeric or alphabetical prefix controls the order
+within a park or attraction if you need one.
 
 ## Challenges
 
@@ -220,6 +225,18 @@ cover exactly the finds chosen for it.
 Like entries, challenges are written in the app's voice and only claim what
 the finds support. Check history in a blurb, such as which attractions Walt
 worked on, against a reliable source before it ships.
+
+## Destinations and land order
+
+`destinations.json` lists every park and catch-all area the app knows about,
+with its region and accent. A theme park row also carries `landOrder`: its
+land ids in the order you meet them walking the park, clockwise from the gate,
+with the entrance land first. The Park screen, the land chips, and the
+verification kit all list lands in that order, and attractions within a land
+alphabetically. A land with entries that is missing from `landOrder` sorts
+after the listed ones, and the build prints a note so it can be added. The
+resorts have no walking order and leave `landOrder` out, so they list
+alphabetically.
 
 ## Naming conventions
 

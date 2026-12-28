@@ -7,15 +7,16 @@
     "entryTitle": "Pre-show Aviator Shirt Grumpy",
     "parkName": "Disney California Adventure",
     "landName": "Grizzly Peak",
-    "attractionName": "Soarin' Around the World"
+    "attractionName": "Soarin' Across America"
   },
   "entryType": "FACT",
   "locationType": "Pre-show",
   "difficulty": "Easy",
   "areaContext": "Queue",
+  "sceneOrder": 1,
   "description": "The same little aviator in the pre-show video wears Grumpy across his chest, looking exactly as pleased as usual.",
   "whereToLook": {
-    "scene": "The pre-show video, the little aviator used as the example",
+    "scene": "The pre-show, the classic safety video after the new introduction, the little aviator used as the example",
     "exactSpot": "His shirt. Grumpy's face across the chest."
   },
   "bestTip": "Shorts for Mickey, shirt for Grumpy. Same kid.",
@@ -27,8 +28,9 @@
     "distance": "Medium"
   },
   "confidence": "Strong",
-  "verification": "Community",
-  "status": "Unverified",
+  "verification": "In-person",
+  "verifiedAtISO": "2026-10-08T00:00:00.000Z",
+  "status": "Current",
   "coordinates": {
     "latitude": 33.8082,
     "longitude": -117.921
@@ -36,5 +38,5 @@
   "sourceId": "TLC-CA-0058",
   "sourceUrl": "https://hiddenmickeywiki.com/Grizzly_Peak#Soarin-1",
   "createdAtISO": "2026-10-04T00:00:00.000Z",
-  "updatedAtISO": "2026-10-04T00:00:00.000Z"
+  "updatedAtISO": "2026-10-10T00:00:00.000Z"
 }

@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import Constants from "expo-constants";
 
 /**
- * The "Send feedback" button on Profile. It opens the phone's mail app with
+ * The "Send feedback" button in Settings. It opens the phone's mail app with
  * the subject and the build details filled in, so a tester only has to type
  * what went wrong. The address comes from EXPO_PUBLIC_FEEDBACK_EMAIL at build
  * time; without one the button stays hidden, since a button that goes nowhere

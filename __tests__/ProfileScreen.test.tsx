@@ -1,5 +1,4 @@
 import React from 'react';
-import { Linking } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import ProfileScreen from '../src/screens/ProfileScreen';
 import { computeUnlocked, getAchievement, useAchievementsStore, visibleBadges } from '../src/store/useAchievementsStore';
@@ -32,6 +31,7 @@ beforeEach(() => {
   useFoundStore.setState({ found: {} });
   useAchievementsStore.setState({ unlocked: [], seen: [] });
   delete process.env.EXPO_PUBLIC_FEEDBACK_EMAIL;
+  delete process.env.EXPO_PUBLIC_UNLOCK_ENABLED;
 });
 
 describe('ProfileScreen share', () => {
@@ -106,23 +106,36 @@ describe('ProfileScreen challenges', () => {
   });
 });
 
-describe('ProfileScreen feedback', () => {
-  it('has no feedback section when the build carries no address', () => {
+describe('ProfileScreen settings', () => {
+  it('opens Settings from the gear in the header', () => {
     render(<ProfileScreen />);
-    expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull();
-    expect(screen.queryByText('Feedback')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Settings');
   });
 
-  it('opens a prefilled email to the configured address', () => {
+  // Settings, backup and the unlock used to sit under the progress content.
+  // They live on the Settings screen now, so Profile is only about progress.
+  it('keeps settings, backup, purchases and About off the progress page', () => {
     process.env.EXPO_PUBLIC_FEEDBACK_EMAIL = 'beta@example.com';
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    process.env.EXPO_PUBLIC_UNLOCK_ENABLED = 'true';
+    useFoundStore.setState({ found: { [getAllEntries()[0].id]: 1 } });
     render(<ProfileScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
-    expect(openURL).toHaveBeenCalledTimes(1);
-    const url = openURL.mock.calls[0][0];
-    expect(url.startsWith('mailto:beta@example.com?subject=')).toBe(true);
-    expect(decodeURIComponent(url)).toContain('Three Little Circles feedback');
-    openURL.mockRestore();
+    const headings = screen.getAllByRole('header').map((h) => String(h.props.children));
+    expect(headings).toEqual(['Profile', 'Badges', 'Challenges', 'By park', 'Community']);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Privacy policy' })).toBeNull();
+    for (const label of ['Export a backup', 'Import a backup', 'Send feedback']) {
+      expect(screen.queryByRole('button', { name: label })).toBeNull();
+    }
+    for (const copy of ['Restore purchases', 'Show the intro again', 'Reset found progress']) {
+      expect(screen.queryByText(copy)).toBeNull();
+    }
+  });
+
+  it('still takes a suggestion from Community', () => {
+    render(<ProfileScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Suggest a find' }));
+    expect(mockNavigate).toHaveBeenCalledWith('SubmitSighting', undefined);
   });
 });

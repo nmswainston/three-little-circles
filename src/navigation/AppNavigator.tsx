@@ -9,6 +9,7 @@ import EntryDetailScreen from '../screens/EntryDetailScreen';
 import SubmitSightingScreen from '../screens/SubmitSightingScreen';
 import MapScreen from '../screens/MapScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 import ImportProgressScreen from '../screens/ImportProgressScreen';
 import BadgesScreen from '../screens/BadgesScreen';
 import ChallengeDetailScreen from '../screens/ChallengeDetailScreen';
@@ -45,6 +46,7 @@ function ProfileStackNavigator() {
   return (
     <ProfileStack.Navigator initialRouteName="Profile" screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
+      <ProfileStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       <ProfileStack.Screen name="Badges" component={BadgesScreen} options={{ title: 'Badges' }} />
       <ProfileStack.Screen name="ChallengeDetail" component={ChallengeDetailScreen} options={{ title: 'Challenge' }} />
       <ProfileStack.Screen name="EntryDetail" component={EntryDetailScreen} options={{ title: 'Hidden find' }} />

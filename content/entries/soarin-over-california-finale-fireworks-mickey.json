@@ -7,12 +7,13 @@
     "entryTitle": "Over California Finale Fireworks Mickey",
     "parkName": "Disney California Adventure",
     "landName": "Grizzly Peak",
-    "attractionName": "Soarin' Around the World"
+    "attractionName": "Soarin' Across America"
   },
   "entryType": "FIND",
   "locationType": "Ride",
   "difficulty": "Medium",
   "areaContext": "Ride",
+  "sceneOrder": 9,
   "description": "Soarin' Over California ends over Disneyland at night with the holiday parade on Main Street. When the castle fireworks start, one large burst with two small ones beside it, a little left of center, forms one of the cleanest firework Mickeys anywhere.",
   "whereToLook": {
     "scene": "The Disneyland finale of Soarin' Over California, the castle fireworks",
@@ -29,7 +30,7 @@
   "confidence": "Strong",
   "verification": "Community",
   "status": "Seasonal",
-  "accessNotes": "Only when Soarin' Over California is running in place of Around the World.",
+  "accessNotes": "Only when Soarin' Over California is running. Its 25th anniversary encore ended July 1, 2026, when Soarin' Across America took over.",
   "coordinates": {
     "latitude": 33.8082,
     "longitude": -117.921
@@ -37,5 +38,5 @@
   "sourceId": "TLC-CA-0063",
   "sourceUrl": "https://hiddenmickeywiki.com/Grizzly_Peak#Soarin-5",
   "createdAtISO": "2026-10-04T00:00:00.000Z",
-  "updatedAtISO": "2026-10-04T00:00:00.000Z"
+  "updatedAtISO": "2026-10-10T00:00:00.000Z"
 }

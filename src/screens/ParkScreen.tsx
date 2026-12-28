@@ -20,7 +20,6 @@ import { RootStackParamList } from "../navigation/types";
 import {
   AttractionGroup,
   LandGroup,
-  confirmedFirst,
   getAllEntries,
   getParksSummary,
   groupByLand,
@@ -47,6 +46,8 @@ import EmptyState from "../components/ui/EmptyState";
 import EntryRow from "../components/EntryRow";
 import Chip from "../components/ui/Chip";
 import FadingScrollRow from "../components/ui/FadingScrollRow";
+import LockedPark from "../components/LockedPark";
+import { useParkLocked } from "../lib/useUnlock";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -75,7 +76,22 @@ const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 50 };
 /** Height of the pinned land strip, so a jump lands the first attraction just under it. */
 const LAND_HEADER_OFFSET = 52;
 
+/** Gate first, so a locked park never mounts the list and its hooks. */
 export default function ParkScreen() {
+  const route = useRoute<ParkRouteProp>();
+  const navigation = useNavigation<NavigationProp>();
+  const { parkId } = route.params;
+  const locked = useParkLocked(parkId);
+  if (locked) {
+    const name =
+      getDestination(parkId)?.name ??
+      labelOrFallback(getParksSummary().find((p) => p.parkId === parkId)?.parkName, "Park");
+    return <LockedPark parkName={name} onBack={() => navigation.goBack()} />;
+  }
+  return <ParkContent />;
+}
+
+function ParkContent() {
   const route = useRoute<ParkRouteProp>();
   const navigation = useNavigation<NavigationProp>();
   const { parkId } = route.params;
@@ -150,12 +166,13 @@ export default function ParkScreen() {
     setConfirmedOnly(false);
   };
   const allFoundHere = hideFound && typed.length > 0 && typed.every((e) => e.id in found);
-  // Within each attraction, the finds most likely to be there come first.
+  // Within each attraction, the finds come in walk order: entrance, queue,
+  // ride, exit, shop. Grouping already sorts them, so the rows are used as is.
   const sections = useMemo<LandSection[]>(
     () =>
       groups.map((land) => ({
         ...land,
-        data: land.attractions.map((a) => ({ ...a, entries: confirmedFirst(a.entries), landId: land.landId })),
+        data: land.attractions.map((a) => ({ ...a, landId: land.landId })),
       })),
     [groups]
   );
@@ -352,8 +369,8 @@ export default function ParkScreen() {
       />
     </View>
   ));
-  // Once the big header is gone, the strip stays under the top bar. It takes
-  // the place of the sticky land header, whose name it highlights.
+  // Once the big header is gone, the strip stays under the top bar and names
+  // the land at the top of the list, so the list itself needs no sticky headers.
   const showPinnedStrip = compact && hasFinds && sections.length > 1;
 
   const header = (
@@ -629,7 +646,12 @@ export default function ParkScreen() {
         renderSectionHeader={renderSectionHeader}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
-        stickySectionHeadersEnabled={!showPinnedStrip}
+        // Never sticky. The big header plus the search row are taller than the
+        // point where the pinned strip takes over, so a land header could not
+        // reach the top before the strip appears anyway. Toggling this with
+        // the strip rewraps every land header cell mid-scroll, and on Android
+        // that rebuild cancels a jump started from the top of the list.
+        stickySectionHeadersEnabled={false}
         viewabilityConfig={VIEWABILITY_CONFIG}
         onViewableItemsChanged={onViewableItemsChanged}
         onScroll={onScroll}

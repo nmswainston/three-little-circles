@@ -88,7 +88,9 @@ describe('ParkScreen', () => {
   });
 
   it('hides unconfirmed finds with Confirmed only, and remembers the choice', () => {
-    const unconfirmed = entries.find((e) => !isConfirmed(e))!;
+    // The first unconfirmed find in list order, so it sits inside the part of
+    // the virtualized list that the first render draws.
+    const unconfirmed = groups.flatMap((l) => l.attractions.flatMap((a) => a.entries)).find((e) => !isConfirmed(e))!;
     const title = unconfirmed.display!.entryTitle!;
     const unconfirmedCount = entries.filter((e) => !isConfirmed(e)).length;
     render(<ParkScreen />);
@@ -220,6 +222,27 @@ describe('ParkScreen', () => {
     expect(screen.getAllByRole('button', { name: firstLand.landName })).toHaveLength(2);
     fireEvent.scroll(screen.UNSAFE_getByType(SectionList), { nativeEvent: { contentOffset: { y: 0 } } });
     expect(screen.getAllByRole('button', { name: firstLand.landName })).toHaveLength(1);
+  });
+
+  it('jumps to a land from the chips in the header', () => {
+    const second = groups[1];
+    if (!second) return;
+    const scrollToLocation = jest.spyOn(SectionList.prototype, 'scrollToLocation').mockImplementation(() => {});
+    try {
+      render(<ParkScreen />);
+      fireEvent.press(screen.getAllByRole('button', { name: second.landName })[0]);
+      expect(scrollToLocation).toHaveBeenCalledWith(expect.objectContaining({ sectionIndex: 1, itemIndex: 0 }));
+    } finally {
+      scrollToLocation.mockRestore();
+    }
+  });
+
+  it('never toggles sticky land headers, which would rebuild the list under a jump', () => {
+    render(<ParkScreen />);
+    const list = () => screen.UNSAFE_getByType(SectionList);
+    expect(list().props.stickySectionHeadersEnabled).toBe(false);
+    fireEvent.scroll(list(), { nativeEvent: { contentOffset: { y: 500 } } });
+    expect(list().props.stickySectionHeadersEnabled).toBe(false);
   });
 
   it('keeps Back and Share in the bar while scrolled', () => {

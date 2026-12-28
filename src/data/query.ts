@@ -2,6 +2,7 @@ import { entries } from "./entries";
 import { HiddenMickeyEntry, ParkId, LandId, AttractionId } from "./types";
 import { labelOrFallback } from "./labels";
 import { isConfirmed } from "./confirmations";
+import { DESTINATIONS, getLandRank } from "./destinations";
 import { SegmentedControlOption } from "../components/ui/SegmentedControl";
 
 export function getAllEntries(): HiddenMickeyEntry[] {
@@ -52,6 +53,33 @@ export type LandSummary = {
   count: number;
 };
 
+const DESTINATION_INDEX = new Map(DESTINATIONS.map((d, i) => [d.parkId, i]));
+
+/**
+ * Lands in the order you walk them: by park as the Parks screen lists them,
+ * then by the destination's landOrder (clockwise from the gate), then
+ * alphabetically for any land the destination does not list.
+ */
+export function orderLands<T extends { parkId?: ParkId; landId: LandId; landName: string }>(
+  parkId: ParkId,
+  lands: T[]
+): T[] {
+  return [...lands].sort((a, b) => {
+    const parkA = DESTINATION_INDEX.get(a.parkId ?? parkId) ?? Infinity;
+    const parkB = DESTINATION_INDEX.get(b.parkId ?? parkId) ?? Infinity;
+    if (parkA !== parkB) return parkA < parkB ? -1 : 1;
+    const rankA = getLandRank(a.parkId ?? parkId, a.landId);
+    const rankB = getLandRank(b.parkId ?? parkId, b.landId);
+    if (rankA !== rankB) return rankA < rankB ? -1 : 1;
+    return a.landName.localeCompare(b.landName);
+  });
+}
+
+/** Attractions have no walking order inside a land, so they go alphabetically. */
+export function orderAttractions<T extends { attractionName: string }>(attractions: T[]): T[] {
+  return [...attractions].sort((a, b) => a.attractionName.localeCompare(b.attractionName));
+}
+
 export function getLandsByPark(
   parkId: ParkId,
   entryTypeFilter?: SegmentedControlOption
@@ -70,11 +98,14 @@ export function getLandsByPark(
       }
     });
 
-  return Array.from(landMap.entries()).map(([landId, { count, landName }]) => ({
-    landId,
-    landName,
-    count,
-  }));
+  return orderLands(
+    parkId,
+    Array.from(landMap.entries()).map(([landId, { count, landName }]) => ({
+      landId,
+      landName,
+      count,
+    }))
+  );
 }
 
 export type AttractionSummary = {
@@ -111,12 +142,12 @@ export function getAttractionsByLand(
       }
     });
 
-  return Array.from(attractionMap.entries()).map(
-    ([attractionId, { count, attractionName }]) => ({
+  return orderAttractions(
+    Array.from(attractionMap.entries()).map(([attractionId, { count, attractionName }]) => ({
       attractionId,
       attractionName,
       count,
-    })
+    }))
   );
 }
 
@@ -126,13 +157,90 @@ export function getEntriesByAttraction(
   attractionId: AttractionId,
   entryTypeFilter?: SegmentedControlOption
 ): HiddenMickeyEntry[] {
-  return entries.filter(
-    (entry) =>
-      entry.parkId === parkId &&
-      entry.landId === landId &&
-      entry.attractionId === attractionId &&
-      matchesEntryType(entry, entryTypeFilter)
+  return walkOrder(
+    entries.filter(
+      (entry) =>
+        entry.parkId === parkId &&
+        entry.landId === landId &&
+        entry.attractionId === attractionId &&
+        matchesEntryType(entry, entryTypeFilter)
+    )
   );
+}
+
+/**
+ * The parts of an attraction in the order a guest meets them: the way in,
+ * the lobby (on a ride, the first room of the wait), the queue, boarding,
+ * the ride, and the way out. Shops and displays come last because they are
+ * usually what you pass on the way to the next thing.
+ */
+const WALK_AREA_ORDER: Record<NonNullable<HiddenMickeyEntry["areaContext"]>, number> = {
+  Entrance: 0,
+  Lobby: 1,
+  Queue: 2,
+  Loading: 3,
+  Dock: 4,
+  Ride: 5,
+  "Post-show": 6,
+  Exit: 7,
+  Walkway: 8,
+  "Outdoor Display": 9,
+  Shop: 10,
+};
+
+/**
+ * Where an entry without an area context slots into that walk. A pre-show
+ * with no area named sits with the lobby, since the rides that leave it
+ * unset hold their pre-show in the first room.
+ */
+const WALK_LOCATION_AREA: Record<HiddenMickeyEntry["locationType"], number> = {
+  Outdoor: WALK_AREA_ORDER.Entrance,
+  Queue: WALK_AREA_ORDER.Queue,
+  "Pre-show": WALK_AREA_ORDER.Lobby,
+  Ride: WALK_AREA_ORDER.Ride,
+  Indoor: WALK_AREA_ORDER.Lobby,
+};
+
+/** Within one area, the pre-show comes before the ride and outdoor finds before indoor ones. */
+const WALK_LOCATION_ORDER: Record<HiddenMickeyEntry["locationType"], number> = {
+  Outdoor: 0,
+  Queue: 1,
+  "Pre-show": 2,
+  Ride: 3,
+  Indoor: 4,
+};
+
+function walkArea(entry: HiddenMickeyEntry): number {
+  return entry.areaContext ? WALK_AREA_ORDER[entry.areaContext] : WALK_LOCATION_AREA[entry.locationType];
+}
+
+/**
+ * The same list in the order you would meet the finds on a visit: entrance,
+ * queue, boarding, ride, exit, then the shop. Within an area, finds with a
+ * sceneOrder come first in that order, so a ride's scenes run from the first
+ * room to the last. Finds without one follow, by location type (outdoor,
+ * queue, pre-show, ride, indoor) and then confirmed ahead of unconfirmed. The
+ * sort is stable, so remaining ties keep their content order.
+ */
+export function walkOrder<T extends HiddenMickeyEntry>(list: T[]): T[] {
+  return list
+    .map((entry, index) => ({
+      entry,
+      index,
+      area: walkArea(entry),
+      scene: entry.sceneOrder ?? Infinity,
+      location: WALK_LOCATION_ORDER[entry.locationType],
+      unconfirmed: isConfirmed(entry) ? 0 : 1,
+    }))
+    .sort(
+      (a, b) =>
+        a.area - b.area ||
+        (a.scene === b.scene ? 0 : a.scene < b.scene ? -1 : 1) ||
+        a.location - b.location ||
+        a.unconfirmed - b.unconfirmed ||
+        a.index - b.index
+    )
+    .map((item) => item.entry);
 }
 
 export type AttractionGroup = AttractionSummary & { entries: HiddenMickeyEntry[] };
@@ -140,18 +248,20 @@ export type LandGroup = LandSummary & { attractions: AttractionGroup[] };
 
 /**
  * Groups a flat list of entries into lands, then attractions, in the order
- * they first appear. Counts describe the list given, so a filtered list
- * yields filtered counts and any land or attraction with nothing left simply
- * isn't returned. Pass one park's entries; lands are keyed within a park.
+ * they first appear, with each attraction's finds in walk order. Counts
+ * describe the list given, so a filtered list yields filtered counts and any
+ * land or attraction with nothing left simply isn't returned. Pass one
+ * park's entries; lands are keyed within a park.
  */
 export function groupByLand(list: HiddenMickeyEntry[]): LandGroup[] {
-  const lands = new Map<string, LandGroup>();
+  const lands = new Map<string, LandGroup & { parkId: ParkId }>();
 
   for (const entry of list) {
     const landKey = `${entry.parkId}/${entry.landId}`;
     let land = lands.get(landKey);
     if (!land) {
       land = {
+        parkId: entry.parkId,
         landId: entry.landId,
         landName: labelOrFallback(entry.display?.landName, "Land"),
         count: 0,
@@ -175,7 +285,17 @@ export function groupByLand(list: HiddenMickeyEntry[]): LandGroup[] {
     attraction.entries.push(entry);
   }
 
-  return Array.from(lands.values());
+  // Lands in walking order, attractions by name, and each attraction's finds
+  // from entrance to exit. The list usually holds one park; when it holds
+  // several, parks keep the order of the Parks screen.
+  const firstPark = list[0]?.parkId ?? "";
+  return orderLands(firstPark, Array.from(lands.values())).map(({ parkId: _parkId, ...land }) => ({
+    ...land,
+    attractions: orderAttractions(land.attractions).map((attraction) => ({
+      ...attraction,
+      entries: walkOrder(attraction.entries),
+    })),
+  }));
 }
 
 /**
@@ -189,14 +309,16 @@ export function confirmedFirst<T extends HiddenMickeyEntry>(list: T[]): T[] {
   return confirmed.concat(rest);
 }
 
-/** The other entries at the same attraction as this one, in content order. */
+/** The other entries at the same attraction as this one, in walk order. */
 export function getRelatedEntries(entry: HiddenMickeyEntry): HiddenMickeyEntry[] {
-  return entries.filter(
-    (other) =>
-      other.id !== entry.id &&
-      other.parkId === entry.parkId &&
-      other.landId === entry.landId &&
-      other.attractionId === entry.attractionId
+  return walkOrder(
+    entries.filter(
+      (other) =>
+        other.id !== entry.id &&
+        other.parkId === entry.parkId &&
+        other.landId === entry.landId &&
+        other.attractionId === entry.attractionId
+    )
   );
 }
 

@@ -47,7 +47,7 @@ const PAGES: Page[] = [
     key: "found",
     eyebrow: "Keep score",
     title: "Mark it. Keep it.",
-    body: "Tap Found and it counts toward your progress and badges. Your finds stay on your phone. No account needed.",
+    body: "Tap Found and it counts toward your progress and badges. Your finds are saved on your phone and travel with its backup. No account needed.",
     icon: "checkmark-circle",
   },
 ];
@@ -55,7 +55,7 @@ const PAGES: Page[] = [
 /**
  * The first-launch intro. Waits for the settings store to load so an
  * existing install never sees it flash, and comes back whenever the
- * onboarded flag is cleared ("Show the intro again" on Profile).
+ * onboarded flag is cleared ("Show the intro again" in Settings).
  */
 export default function Onboarding() {
   const hydrated = useHydrated(useSettingsStore);

@@ -9,9 +9,11 @@ import { useAchievementsStore } from '../../store/useAchievementsStore';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+// One glyph per tab. Parks is the ticket and the map glyph belongs to Map
+// alone, so the two tabs side by side never look like two maps.
 const ICONS: Record<string, { active: IconName; inactive: IconName }> = {
-  ParksTab: { active: 'map', inactive: 'map-outline' },
-  MapTab: { active: 'location', inactive: 'location-outline' },
+  ParksTab: { active: 'ticket', inactive: 'ticket-outline' },
+  MapTab: { active: 'map', inactive: 'map-outline' },
   ProfileTab: { active: 'person-circle', inactive: 'person-circle-outline' },
 };
 
