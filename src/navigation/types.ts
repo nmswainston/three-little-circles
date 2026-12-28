@@ -23,6 +23,8 @@ export type RootStackParamList = {
   Badges: { tab?: "badges" | "challenges" } | undefined;
   ChallengeDetail: { challengeId: string };
   ImportProgress: undefined;
+  /** Optional sign-in with an email code, so progress follows the guest across phones. */
+  SyncAccount: undefined;
 };
 
 export type RootTabParamList = {

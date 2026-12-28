@@ -35,3 +35,13 @@ export function isToday(when: number, now: number = Date.now()): boolean {
     then.getDate() === today.getDate()
   );
 }
+
+/** Finer than relativeTime, for "last synced": just now, N minutes ago, N hours ago, then the coarse wording. */
+export function syncedAgo(when: number, now: number = Date.now()): string {
+  const minutes = Math.floor(Math.max(0, now - when) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  return relativeTime(when, now);
+}
