@@ -117,7 +117,7 @@ export function backupToText(backup: Backup): string {
   const badges = backup.achievements.unlocked.length;
   return [
     `Three Little Circles backup: ${finds} find${finds === 1 ? "" : "s"}, ${badges} badge${badges === 1 ? "" : "s"}, exported ${backup.exportedAtISO.slice(0, 10)}.`,
-    "Paste this whole message into Profile > Import progress on your other phone. Keep the code below intact.",
+    "On your other phone, tap the gear on Profile, then Import under Backup, and paste this whole message. Keep the code below intact.",
     "",
     JSON.stringify(backup),
   ].join("\n");

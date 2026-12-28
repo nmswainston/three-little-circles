@@ -40,7 +40,7 @@ should surprise you at submit time.
    `EXPO_PUBLIC_FEEDBACK_EMAIL` (plain text; it is bundled into the app, so
    use an address you are happy for testers to see). Without the first two,
    the build ships with reports and suggestions switched off. Without the
-   last, Profile has no "Send feedback" button, since a button that goes
+   last, Settings has no "Send feedback" button, since a button that goes
    nowhere is worse than none. Each profile in `eas.json` names the
    environment it loads,
    and the development client bakes the Android map key in at build time, so
@@ -66,6 +66,14 @@ Review. Paste the review notes below when it asks.
 
 **Decide before the App Store listing, not before TestFlight**
 
+- Pricing is settled: free download, with a one-time in-app unlock after the
+  beta. Before the unlock ships, sign the Paid Apps agreement and fill in tax
+  and banking under Business in App Store Connect, apply for the App Store
+  Small Business Program (15% commission instead of 30%), create the
+  non-consumable in-app purchase, and add a "Restore purchases" button, which
+  App Review checks for. The App Privacy answers gain Purchases (Purchase
+  History) in that release.
+
 - iPad. `supportsTablet` is off for 1.0, so the store listing needs iPhone
   screenshots only, and an iPad installs the app in iPhone compatibility
   mode. Apple lets an update add iPad support later but never remove it, so
@@ -75,10 +83,12 @@ Review. Paste the review notes below when it asks.
 - Home screen name. "Three Little Circles" is longer than iOS shows under an
   icon, so it will be cut short on the home screen. A shorter
   `CFBundleDisplayName` is a branding call, not a technical one.
-- App Privacy answers. Apple only counts data that leaves the phone, so
-  location is "not collected": it is read on the device to place you on the
-  map and is never sent. What does leave the phone, all of it for app
-  functionality and none of it for tracking:
+- App Privacy answers. Apple only counts data that leaves the phone for us
+  or a service we use, so location is "not collected": it is read on the
+  device to place you on the map and is never sent. Progress is "not
+  collected" too. An iPhone backup carries it, but that backup goes to the
+  guest's own iCloud or computer, where we cannot read it. What the app does
+  send, all of it for app functionality and none of it for tracking:
   - Contact Info, Name: only if the person types one and ticks the credit
     box on a suggestion.
   - User Content, Photos and Other User Content: the suggestion itself
@@ -98,7 +108,8 @@ Review. Paste the review notes below when it asks.
   a data type Apple asks about.
 - Trademarks. The names of real parks and attractions appear as plain text,
   the app ships no logos, characters, or artwork, and the disclaimer is on the
-  intro, the Parks screen, and Profile. The review notes below make that case.
+  intro, the Parks screen, and Settings under About. The review notes below
+  make that case.
   It is the one guideline (5.2.1) where a reviewer might still ask questions.
 
 ---
@@ -120,7 +131,7 @@ also carries a confidence rating, so you know the difference between a sighting
 that is well established and one that is a lead.
 
 Tap Found to mark something off. Progress and badges are worked out from your
-finds and stay on your phone. There is no account and no sign-in.
+finds and saved on your phone. There is no account and no sign-in.
 
 This build covers 762 entries, 643 Hidden Mickeys and 119 other hidden
 details, across Magic Kingdom, EPCOT, Disney's Hollywood Studios, Disney's
@@ -141,15 +152,15 @@ any theme park company.
 Per-build notes. Rewrite this for each build you push.*
 
 First build, so anything you notice is fair game. When you report something,
-copy the line at the bottom of Profile that names the version, build, and
-commit, so I know what you were running. These are the parts I most want eyes
-on:
+copy the line that names the version, build, and commit, so I know what you
+were running. It is at the end of About in Settings, which opens from the gear
+on Profile. These are the parts I most want eyes on:
 
 **From the couch**
 
 - The intro on first launch. Does three screens explain the app, or is it in the
-  way? You can replay it from Profile, About, "Show the intro again".
-- "Hints one at a time" under Profile, Hunting. With it on, an entry opens its
+  way? You can replay it from Settings, About, "Show the intro again".
+- "Hints one at a time" under Settings, Hunting. With it on, an entry opens its
   directions one step at a time instead of all at once. Does that feel like a
   hunt, or just feel slow?
 - Browse a park and try "Hide found" to clear out what you already have.
@@ -169,9 +180,12 @@ on:
   Badges you cannot reach with the content that ships today are meant to stay
   hidden, so tell me if you see one that looks impossible.
 - Share progress, from Profile, from a park, or from a single entry.
-- Backup, under Profile. It exports your progress as a block of text. Send it to
-  yourself, then import it back. This is the only way to move progress between
-  phones right now, so I would like to know it survives a round trip.
+- Backup, under Settings. It exports your progress as a block of text. Send it to
+  yourself, then import it back. An iPhone backup carries your progress as well
+  from this build on, but this is still the way to move it by hand, or to an
+  Android phone, so I would like to know it survives a round trip. And if you
+  restore this iPhone from a backup or set up a new one from it, tell me
+  whether your finds came with you.
 
 **In a park, if you are going**
 
@@ -191,8 +205,9 @@ on:
 - Map pins were placed by hand from satellite view. They are accurate to the
   building, not to the spot.
 - Most entries, about nine in ten, were researched from published sources and
-  have not yet been checked in person. They carry a "Not confirmed yet" chip.
-  If you find one, "Saw it today" is the fastest way to tell me.
+  have not yet been checked in person. Each one says so in a line at the top
+  of its entry, most often "From community reports. Not yet checked in
+  person." If you find one, "Saw it today" is the fastest way to tell me.
 - On an iPad it runs as a phone-sized window (iPhone compatibility mode). A
   real iPad layout comes later.
 
@@ -213,8 +228,8 @@ launch, with no demo credentials needed.
 This is an independent, unofficial fan-made guide. It is not affiliated with,
 endorsed by, or sponsored by The Walt Disney Company or any other theme park
 operator, and it does not represent itself as such. A disclaimer to that effect
-appears in the first-run intro, on the main Parks screen, and on the Profile
-screen.
+appears in the first-run intro, on the main Parks screen, and in Settings
+under About.
 
 The guide names real parks, lands, and attractions because naming them is the
 only way it can do its job. Someone holding this app is standing in a particular

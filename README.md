@@ -57,16 +57,17 @@ Screenshots are from the web build at phone width.
 - Hide found: a hunting mode on every park screen that leaves only what's left to spot
 - Related finds on each entry, so one attraction can be swept without leaving the screen
 - Closest to you: tap locate on the Map tab and the list sorts by walking time, switching to the park you're standing in
-- Hints one at a time: where-to-look shows the scene up front, then the tip and the exact spot one tap at a time, and the full note waits for the last hint. Off in Profile shows everything
+- Hints one at a time: where-to-look shows the scene up front, then the tip and the exact spot one tap at a time, and the full note waits for the last hint. Off in Settings shows everything
 - Reference photos: an optional photo per entry, blurred behind a "Reveal photo" button while hints are on, full screen on tap once shown
 - Send a photo of a find from its entry. It joins the same reviewed queue as suggestions, and nothing is shown until a person has checked it
 - Share a find, a park, or your progress. Share text names the find and where it is, never where to look
-- Still there? Two taps on any entry report it seen or missing, and each entry shows when it was last seen
+- Still there? One tap on any entry reports it seen or missing, and each entry shows when it was last seen. Marking a find found offers to send the same "seen" report, and "Saw it today" marks the find found
 - Export and import progress: a backup message you send yourself, pasted on the new phone, with a preview before anything changes
 - Badges with progress bars: a Hunter badge that levels up from Bronze to Platinum, skills (hard finds, queues, a Hidden Surprise, a same-day streak, two regions), each park, each challenge, and four secret badges that stay hidden until earned. A card at the top of the Parks tab points at the next one to earn. Badges the content can't reach yet stay hidden until it can
 - Challenges: themed hunts such as Walt's Originals or one find in every World Showcase pavilion, each with a dot per find, its own badge, and a map of just its finds
-- A three-page intro on first launch, and "Show the intro again" on Profile
-- Progress persists on the device, no sign-in required
+- A three-page intro on first launch, and "Show the intro again" in Settings
+- Settings behind the gear on the Profile tab: appearance, hints, the one-time unlock with Restore purchases, backup, feedback, and About
+- Progress persists on the device and rides along in the phone's own backup, no sign-in required
 - Map of pinned entries on mobile, with the same entries listed on web
 - A "Did you know?" section on each park with history and trivia about the park itself
 - One JSON file per entry, validated and compiled at build time
@@ -230,6 +231,45 @@ When a change like that lands, ship it with `eas build` and a store release,
 not `eas update`. `eas update` prints the runtime version it targets; if it
 matches no build in the stores, nobody will receive it.
 
+## One-time unlock
+
+The app is free with two parks, Magic Kingdom and Disneyland Park. One
+in-app purchase opens every other park, for good. No subscription.
+
+- **Gate:** `EXPO_PUBLIC_UNLOCK_ENABLED=true` turns it on. Off, every park is open.
+- **Free parks:** `FREE_PARK_IDS` in `src/lib/unlock.ts`. Resort hotels, Disney Springs and Downtown Disney are locked like any other destination; add their ids there to keep them free.
+- **What it locks:** a locked park and every find in it, wherever it's opened from (Parks, Map, search). Park cards show a lock.
+- **State:** `src/store/useUnlockStore.ts`, saved on the device so it works offline. A launch check with the store can turn it on, never off.
+- **Purchases:** RevenueCat (`react-native-purchases`), wired in `src/lib/revenuecat.ts`. It starts only with the gate on and a key for the platform; otherwise the buttons say purchases aren't available. Web has no purchases.
+- **Keys:** `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. These are RevenueCat's public SDK keys, made to ship inside the app. While testing, both can be the project's Test Store key (`test_…`); swap in the `appl_` and `goog_` keys for store builds.
+- **RevenueCat setup it expects:** an entitlement with the identifier `all_parks`, and a current offering whose package (Lifetime if there is one, otherwise the first) holds the unlock product.
+
+### Test it with RevenueCat's Test Store
+
+No store accounts needed. Expo Go can't run the purchase SDK, so this needs a development build.
+
+1. In RevenueCat, open the project's Test Store and add a non-subscription product, for example `tlc_unlock_all`, with a price.
+2. Under Product catalog, create an entitlement with the identifier `all_parks` and attach the product.
+3. Under Offerings, make sure there's a current offering (the `default` one is fine) with a Lifetime package holding the product.
+4. Put these in `.env` (and in the EAS environment for the build profile you use):
+   ```
+   EXPO_PUBLIC_UNLOCK_ENABLED=true
+   EXPO_PUBLIC_REVENUECAT_IOS_KEY=<Test Store key>
+   EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=<Test Store key>
+   ```
+5. Make a development build (`eas build --profile development`), install it, and run `npx expo start`.
+6. Open a locked park, buy the unlock (Test Store shows its own test purchase sheet), and check every park opens. Then delete and reinstall the app and use Restore purchases.
+
+Never ship a store build with the Test Store key: the stores reject it.
+
+### Ship it
+
+1. Create the product in both stores with the same id: a non-consumable in App Store Connect, a one-time product in Play Console. Apple needs the Paid Apps agreement, tax and banking first; Play needs a payments profile.
+2. In RevenueCat, add the App Store and Play Store apps, import the store products, attach them to `all_parks`, and add them to the offering's package.
+3. Put the `appl_` and `goog_` keys and `EXPO_PUBLIC_UNLOCK_ENABLED=true` in the EAS production environment, then make a new native build. An over-the-air update can't add the purchase SDK.
+4. Check that the purchase section of `docs/privacy.html` still matches what the app sends, update App Privacy ("Purchases") and Play Data safety ("Purchase history"), and change the content rating answer about in-app purchases.
+5. Test with a sandbox account (TestFlight) and a license tester (Play internal track), including Restore purchases on a fresh install.
+
 ## Data and Persistence
 
 Found marks are stored on the device under the key `tlc.found.v1`, badges under
@@ -237,12 +277,32 @@ Found marks are stored on the device under the key `tlc.found.v1`, badges under
 toggle, hints, and whether the intro has been seen) under `tlc.settings.v1`, and your own "Still there?" reports
 under `tlc.confirmations.v1`. Badges are recalculated from the found map whenever it
 changes, and once earned they stay earned even if a find is un-marked. "Reset
-found progress" on the Profile screen clears the found map.
+found progress" on the Settings screen clears the found map.
 
-"Export progress" on the Profile screen shares all of the above (minus the
-device id) as a text backup, and "Import progress" reads one back. Import
+"Export" on the Settings screen shares all of the above (minus the
+device id) as a text backup, and "Import" reads one back. Import
 shows what the backup holds first, then either merges it into the device,
 keeping the earlier date for anything both sides have, or replaces everything.
+
+A phone backup carries the same storage, so progress comes back after a
+restore or a move to a new phone without anyone exporting by hand:
+
+- **iOS:** AsyncStorage keeps its files out of iCloud and computer backups
+  unless the Info.plist says otherwise, so `app.config.js` sets
+  `RCTAsyncStorageExcludeFromBackup` to `false`. That is a native setting. It
+  takes a new build to arrive, not `eas update`, and `__tests__/appConfig.test.ts`
+  fails if the key is dropped.
+- **Android:** `app.config.js` does not set `android.allowBackup`, and Expo's
+  default is `true`. Nothing in the build excludes any files, so Android's own
+  backup should already cover the app's storage for guests who have backup
+  turned on. That is read from the config and has not been checked by
+  restoring a phone.
+
+The backup belongs to the guest, under their own Apple or Google account.
+None of it is sent to us. It carries everything in AsyncStorage, which
+includes the install id, the anonymous "Still there?" session, and the note
+that the unlock is owned. Export and import remain the way to move progress
+between an iPhone and an Android phone.
 
 Badges are defined in `src/data/achievements.ts` and come in five kinds:
 
@@ -268,7 +328,8 @@ lists everything: earned, closest to earning, and the rest. Fixed badges the
 shipped content can't satisfy stay out of the lists, and the Badges screen
 says how many are waiting on more content. Earning one shows a toast with
 confetti and a haptic tap, and the badge stays marked as new until it is
-viewed.
+viewed. Badges earned in the same moment share one toast that counts them and
+names the first two, so the header is covered once rather than once per badge.
 
 ## Community sightings
 
@@ -293,10 +354,11 @@ Store Connect requires that URL in TestFlight Test Information before a build
 can go to external testers, and again on the store listing.
 
 Keep it accurate when data handling changes. Today the app stores progress,
-badges, settings, and a random install id on the device only; uses location on
-the device without transmitting it; checks Expo's update service for a new
-guide version when it opens; and sends something to Supabase only when
-someone submits a sighting or taps "Still there?".
+badges, settings, and a random install id on the device, where the guest's own
+phone backup can include them; uses location on the device without
+transmitting it; checks Expo's update service for a new guide version when it
+opens; and sends something to Supabase only when someone submits a sighting or
+taps "Still there?".
 
 ## Lessons Learned
 
