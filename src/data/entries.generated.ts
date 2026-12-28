@@ -5826,7 +5826,7 @@ export const entries: HiddenMickeyEntry[] = [
     "locationType": "Indoor",
     "difficulty": "Medium",
     "areaContext": "Entrance",
-    "description": "In the mural of Cretaceous Florida wildlife by the entrance, the bark of a painted tree hides a classic three-circle Mickey. The whole wall is busy with animals and foliage, so the tree is easy to look past.",
+    "description": "In the mural of Cretaceous Florida wildlife by the entrance, the bark of a painted tree hid a classic three-circle Mickey. The whole wall was busy with animals and foliage, so the tree was easy to look past. DINOSAUR gave its last rides on February 1, 2026, and DinoLand U.S.A. closed with it, so this one is kept here for history.",
     "whereToLook": {
       "scene": "Wall mural of Florida's Cretaceous-era wildlife at the building entrance",
       "exactSpot": "The bark of the painted tree in the far left background.",
@@ -5842,10 +5842,11 @@ export const entries: HiddenMickeyEntry[] = [
     },
     "confidence": "Strong",
     "verification": "Community",
-    "status": "Unverified",
+    "status": "Removed",
+    "accessNotes": "Not reachable. DINOSAUR and DinoLand U.S.A. closed for good in February 2026.",
     "sourceUrl": "https://orlandovillas.com/florida-guide/hidden-mickeys-animal-kingdom",
     "createdAtISO": "2026-10-04T00:00:00.000Z",
-    "updatedAtISO": "2026-10-04T00:00:00.000Z"
+    "updatedAtISO": "2026-12-28T00:00:00.000Z"
   },
   {
     "id": "dinosaur-entrance-mural-lilies-mickey",
@@ -5862,7 +5863,7 @@ export const entries: HiddenMickeyEntry[] = [
     "locationType": "Indoor",
     "difficulty": "Easy",
     "areaContext": "Entrance",
-    "description": "Below the Cretaceous wildlife mural at the entrance, three floating water lilies sit in the classic Mickey arrangement. They are at the bottom of the scene, so most people notice them only after they have looked at the mural above.",
+    "description": "Below the Cretaceous wildlife mural at the entrance, three floating water lilies sat in the classic Mickey arrangement. They were at the bottom of the scene, so most people noticed them only after they had looked at the mural above. DINOSAUR gave its last rides on February 1, 2026, and DinoLand U.S.A. closed with it, so this one is kept here for history.",
     "whereToLook": {
       "scene": "Wall mural of Florida's Cretaceous-era wildlife at the building entrance",
       "exactSpot": "The three floating water lilies beneath the mural.",
@@ -5878,10 +5879,11 @@ export const entries: HiddenMickeyEntry[] = [
     },
     "confidence": "Strong",
     "verification": "Community",
-    "status": "Unverified",
+    "status": "Removed",
+    "accessNotes": "Not reachable. DINOSAUR and DinoLand U.S.A. closed for good in February 2026.",
     "sourceUrl": "https://orlandovillas.com/florida-guide/hidden-mickeys-animal-kingdom",
     "createdAtISO": "2026-10-04T00:00:00.000Z",
-    "updatedAtISO": "2026-10-04T00:00:00.000Z"
+    "updatedAtISO": "2026-12-28T00:00:00.000Z"
   },
   {
     "id": "dinosaur-photo-pickup-carnotaurus-jaw-mickey",
@@ -5898,7 +5900,7 @@ export const entries: HiddenMickeyEntry[] = [
     "locationType": "Indoor",
     "difficulty": "Hard",
     "areaContext": "Post-show",
-    "description": "In the Carnotaurus mural at the photo pickup area, a shadow under a fold in the dinosaur's lower jaw forms a Mickey. It is a dark shape on a dark patch, so it reads as shading until you know to look for it.",
+    "description": "In the Carnotaurus mural at the photo pickup area, a shadow under a fold in the dinosaur's lower jaw formed a Mickey. It was a dark shape on a dark patch, so it read as shading until you knew to look for it. DINOSAUR gave its last rides on February 1, 2026, and DinoLand U.S.A. closed with it, so this one is kept here for history.",
     "whereToLook": {
       "scene": "Carnotaurus wall mural at the ride photo pickup area",
       "exactSpot": "The shadow under a fold in the dinosaur's lower jaw.",
@@ -5914,10 +5916,11 @@ export const entries: HiddenMickeyEntry[] = [
     },
     "confidence": "Interpretive",
     "verification": "Community",
-    "status": "Unverified",
+    "status": "Removed",
+    "accessNotes": "Not reachable. DINOSAUR and DinoLand U.S.A. closed for good in February 2026.",
     "sourceUrl": "https://orlandovillas.com/florida-guide/hidden-mickeys-animal-kingdom",
     "createdAtISO": "2026-10-04T00:00:00.000Z",
-    "updatedAtISO": "2026-10-04T00:00:00.000Z"
+    "updatedAtISO": "2026-12-28T00:00:00.000Z"
   },
   {
     "id": "disney-animation-entrance-mosaic-once-upon-a-time-m-mickey",

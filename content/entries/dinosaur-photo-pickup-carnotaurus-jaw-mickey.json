@@ -13,7 +13,7 @@
   "locationType": "Indoor",
   "difficulty": "Hard",
   "areaContext": "Post-show",
-  "description": "In the Carnotaurus mural at the photo pickup area, a shadow under a fold in the dinosaur's lower jaw forms a Mickey. It is a dark shape on a dark patch, so it reads as shading until you know to look for it.",
+  "description": "In the Carnotaurus mural at the photo pickup area, a shadow under a fold in the dinosaur's lower jaw formed a Mickey. It was a dark shape on a dark patch, so it read as shading until you knew to look for it. DINOSAUR gave its last rides on February 1, 2026, and DinoLand U.S.A. closed with it, so this one is kept here for history.",
   "whereToLook": {
     "scene": "Carnotaurus wall mural at the ride photo pickup area",
     "exactSpot": "The shadow under a fold in the dinosaur's lower jaw.",
@@ -29,8 +29,9 @@
   },
   "confidence": "Interpretive",
   "verification": "Community",
-  "status": "Unverified",
+  "status": "Removed",
+  "accessNotes": "Not reachable. DINOSAUR and DinoLand U.S.A. closed for good in February 2026.",
   "sourceUrl": "https://orlandovillas.com/florida-guide/hidden-mickeys-animal-kingdom",
   "createdAtISO": "2026-10-04T00:00:00.000Z",
-  "updatedAtISO": "2026-10-04T00:00:00.000Z"
+  "updatedAtISO": "2026-12-28T00:00:00.000Z"
 }

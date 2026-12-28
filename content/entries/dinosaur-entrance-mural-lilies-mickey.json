@@ -13,7 +13,7 @@
   "locationType": "Indoor",
   "difficulty": "Easy",
   "areaContext": "Entrance",
-  "description": "Below the Cretaceous wildlife mural at the entrance, three floating water lilies sit in the classic Mickey arrangement. They are at the bottom of the scene, so most people notice them only after they have looked at the mural above.",
+  "description": "Below the Cretaceous wildlife mural at the entrance, three floating water lilies sat in the classic Mickey arrangement. They were at the bottom of the scene, so most people noticed them only after they had looked at the mural above. DINOSAUR gave its last rides on February 1, 2026, and DinoLand U.S.A. closed with it, so this one is kept here for history.",
   "whereToLook": {
     "scene": "Wall mural of Florida's Cretaceous-era wildlife at the building entrance",
     "exactSpot": "The three floating water lilies beneath the mural.",
@@ -29,8 +29,9 @@
   },
   "confidence": "Strong",
   "verification": "Community",
-  "status": "Unverified",
+  "status": "Removed",
+  "accessNotes": "Not reachable. DINOSAUR and DinoLand U.S.A. closed for good in February 2026.",
   "sourceUrl": "https://orlandovillas.com/florida-guide/hidden-mickeys-animal-kingdom",
   "createdAtISO": "2026-10-04T00:00:00.000Z",
-  "updatedAtISO": "2026-10-04T00:00:00.000Z"
+  "updatedAtISO": "2026-12-28T00:00:00.000Z"
 }
