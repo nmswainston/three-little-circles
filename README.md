@@ -61,7 +61,7 @@ Screenshots are from the web build at phone width.
 - Reference photos: an optional photo per entry, blurred behind a "Reveal photo" button while hints are on, full screen on tap once shown
 - Send a photo of a find from its entry. It joins the same reviewed queue as suggestions, and nothing is shown until a person has checked it
 - Share a find, a park, or your progress. Share text names the find and where it is, never where to look
-- Still there? Two taps on any entry report it seen or missing, and each entry shows when it was last seen
+- Still there? One tap on any entry reports it seen or missing, and each entry shows when it was last seen. Marking a find found offers to send the same "seen" report, and "Saw it today" marks the find found
 - Export and import progress: a backup message you send yourself, pasted on the new phone, with a preview before anything changes
 - Badges with progress bars: a Hunter badge that levels up from Bronze to Platinum, skills (hard finds, queues, a Hidden Surprise, a same-day streak, two regions), each park, each challenge, and four secret badges that stay hidden until earned. A card at the top of the Parks tab points at the next one to earn. Badges the content can't reach yet stay hidden until it can
 - Challenges: themed hunts such as Walt's Originals or one find in every World Showcase pavilion, each with a dot per find, its own badge, and a map of just its finds
