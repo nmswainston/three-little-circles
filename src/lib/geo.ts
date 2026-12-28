@@ -1,8 +1,9 @@
 import { Coordinates } from "../data/types";
 
 /**
- * Distance helpers for the "closest to you" list. Everything here is pure so
- * it can be tested without a device.
+ * Distance helpers for the "closest to you" list, and the grouping that gives
+ * the map one pin per spot. Everything here is pure so it can be tested
+ * without a device.
  */
 
 const EARTH_RADIUS_METERS = 6371008.8;
@@ -67,4 +68,45 @@ export function nearest<T extends { coordinates?: Coordinates }>(items: T[], ori
     if (!best || meters < best.meters) best = { item, meters };
   }
   return best;
+}
+
+/**
+ * Coordinates are only accurate to about a building, so many finds share a
+ * point: a whole queue's worth sit on one ride. Five decimals is about a
+ * meter, which keeps neighboring buildings apart and forgives a stray digit.
+ */
+const SPOT_PRECISION = 1e5;
+
+/** The same string for every point that agrees to five decimal places. */
+export function spotKey(coordinates: Coordinates): string {
+  // Math.round can answer -0, which prints as "0", so a point just either
+  // side of the equator or the meridian still gets one key.
+  const latitude = Math.round(coordinates.latitude * SPOT_PRECISION);
+  const longitude = Math.round(coordinates.longitude * SPOT_PRECISION);
+  return `${latitude},${longitude}`;
+}
+
+/** One place on the map and everything that sits on it. */
+export type Spot<T> = {
+  key: string;
+  /** Where the first item says the spot is. */
+  coordinates: Coordinates;
+  items: T[];
+};
+
+/**
+ * Items gathered by the point they share, so the map can draw one pin per
+ * spot. Spots and the items inside them keep the order they came in, and
+ * items without coordinates are left out.
+ */
+export function groupBySpot<T extends { coordinates?: Coordinates }>(items: T[]): Spot<T>[] {
+  const spots = new Map<string, Spot<T>>();
+  for (const item of items) {
+    if (!item.coordinates) continue;
+    const key = spotKey(item.coordinates);
+    const spot = spots.get(key);
+    if (spot) spot.items.push(item);
+    else spots.set(key, { key, coordinates: item.coordinates, items: [item] });
+  }
+  return Array.from(spots.values());
 }

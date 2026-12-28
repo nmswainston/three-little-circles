@@ -177,7 +177,7 @@ describe('applyBackup on the stores', () => {
 
   beforeEach(() => {
     useFoundStore.setState({ found: {} });
-    useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [] });
+    useAchievementsStore.setState({ unlocked: [], earnedAt: {}, seen: [], pending: [], showing: [] });
     useSettingsStore.setState({ appearance: 'system', mapType: 'standard', hideFound: false, hintMode: true });
     useConfirmationsStore.setState({ reported: {} });
   });
@@ -194,7 +194,7 @@ describe('applyBackup on the stores', () => {
   it('merge adds finds and badges without toasting badges the backup already carried', () => {
     // This phone already has one find, so FIRST_FIND is earned and its toast has been seen.
     useFoundStore.setState({ found: { [third.id]: NOW - 1 } });
-    useAchievementsStore.setState({ pending: [] });
+    useAchievementsStore.setState({ pending: [], showing: [] });
     expect(useAchievementsStore.getState().unlocked).toContain('FIRST_FIND');
 
     // The backup carries a badge this phone has not earned on its own.
@@ -209,9 +209,10 @@ describe('applyBackup on the stores', () => {
     const state = useAchievementsStore.getState();
     expect(state.unlocked).toEqual(expect.arrayContaining(['FIRST_FIND', 'TEN_FINDS']));
     // Badges the backup brought along are not news; badges the merged finds newly satisfy are.
-    expect(state.pending).not.toContain('FIRST_FIND');
-    expect(state.pending).not.toContain('TEN_FINDS');
-    expect(state.pending).toContain('ATTRACTION_COMPLETE');
+    expect(state.showing).not.toContain('FIRST_FIND');
+    expect(state.showing).not.toContain('TEN_FINDS');
+    expect(state.showing).toContain('ATTRACTION_COMPLETE');
+    expect(state.pending).toEqual([]);
     expect(useSettingsStore.getState().appearance).toBe('system');
     expect(useConfirmationsStore.getState().reported[first.id]).toEqual({ status: 'seen', at: NOW - 3000 });
   });
@@ -231,5 +232,16 @@ describe('applyBackup on the stores', () => {
     expect(useSettingsStore.getState().deviceId).toBe(deviceId);
     expect(useConfirmationsStore.getState().reported).toEqual(sample.reports);
     expect(currentBackupData().settings).toEqual(sample.settings);
+  });
+
+  it('replace takes down a toast for the old progress, up or waiting', () => {
+    useAchievementsStore.setState({ showing: ['TEN_FINDS'], pending: ['TWENTY_FIVE_FINDS'] });
+    applyBackup(buildBackup(sample, NOW), 'replace');
+
+    // Only what the restored finds newly earn is left to toast.
+    const { showing, pending } = useAchievementsStore.getState();
+    expect(showing).toContain('ATTRACTION_COMPLETE');
+    expect([...showing, ...pending]).not.toContain('TEN_FINDS');
+    expect([...showing, ...pending]).not.toContain('TWENTY_FIVE_FINDS');
   });
 });
