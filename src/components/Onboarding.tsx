@@ -47,7 +47,7 @@ const PAGES: Page[] = [
     key: "found",
     eyebrow: "Keep score",
     title: "Mark it. Keep it.",
-    body: "Tap Found and it counts toward your progress and badges. Your finds stay on your phone. No account needed.",
+    body: "Tap Found and it counts toward your progress and badges. Your finds are saved on your phone and travel with its backup. No account needed.",
     icon: "checkmark-circle",
   },
 ];

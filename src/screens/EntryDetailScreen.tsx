@@ -19,7 +19,6 @@ import { notify } from "../lib/notify";
 import { isSupabaseConfigured } from "../lib/supabase";
 import { useFoundStore } from "../store/useFoundStore";
 import { useSettingsStore } from "../store/useSettingsStore";
-import { useConfirmationsStore } from "../store/useConfirmationsStore";
 import { useRecentStore } from "../store/useRecentStore";
 import { Theme, useParkPalette, useStyles, useTheme } from "../theme/ThemeProvider";
 import { spacing, radii, text } from "../theme/tokens";
@@ -59,15 +58,14 @@ const VERIFICATION_LABEL: Record<NonNullable<HiddenMickeyEntry["verification"]>,
   Unknown: null,
 };
 
+type ProvenanceIcon = { name: keyof typeof Ionicons.glyphMap; tone: "success" | "text" | "textMuted" };
+
 /**
  * The icon beside the provenance line says how the sighting was verified, so a
  * community report never borrows the checkmark an in-person or photo
  * confirmation earns. Documented gets a neutral page, Unknown a question mark.
  */
-const PROVENANCE_ICON: Record<
-  NonNullable<HiddenMickeyEntry["verification"]>,
-  { name: keyof typeof Ionicons.glyphMap; tone: "success" | "text" | "textMuted" }
-> = {
+const PROVENANCE_ICON: Record<NonNullable<HiddenMickeyEntry["verification"]>, ProvenanceIcon> = {
   "In-person": { name: "checkmark-circle", tone: "success" },
   Photo: { name: "checkmark-circle", tone: "success" },
   Documented: { name: "document-text-outline", tone: "text" },
@@ -75,17 +73,35 @@ const PROVENANCE_ICON: Record<
   Unknown: { name: "help-circle-outline", tone: "textMuted" },
 };
 
-/** Chip text for a status worth warning about. Current needs no chip. */
+/**
+ * Chip text for a status that changes what a guest should do: come back in
+ * season, expect the props to have moved, or skip it. Current needs no chip,
+ * and neither does Unverified, which is most of the guide: a warning on nine
+ * finds in ten warns about nothing. It gets one plain line instead, below.
+ */
 const STATUS_LABEL: Record<NonNullable<HiddenMickeyEntry["status"]>, string | null> = {
   Current: null,
-  Unverified: "Not confirmed yet",
+  Unverified: null,
   Seasonal: "Seasonal",
   Variable: "Props move",
   Removed: "Removed",
 };
 
-/** Turns the caveat into an ask: the two taps on "Still there?" are how an unconfirmed find gets confirmed. */
-const UNCONFIRMED_NOTE = "No one has confirmed this one yet. Found it? Tap 'Saw it today' below so others know.";
+/**
+ * Where a find nobody has checked yet came from, for the one line near the top
+ * of its entry. A source that would claim a check has no place on that line.
+ */
+const UNCHECKED_SOURCE: Record<NonNullable<HiddenMickeyEntry["verification"]>, string | null> = {
+  Community: "From community reports.",
+  Documented: "From official park material.",
+  "In-person": null,
+  Photo: null,
+  Unknown: null,
+};
+const NOT_CHECKED = "Not yet checked in person.";
+const UNKNOWN_SOURCE_ICON: ProvenanceIcon = { name: "help-circle-outline", tone: "textMuted" };
+/** Beside a confidence that stands alone, once the line above has said who reported the find. */
+const CONFIDENCE_ICON: ProvenanceIcon = { name: "eye-outline", tone: "textMuted" };
 
 function formatMonthYear(iso: string): string | null {
   const date = new Date(iso);
@@ -145,9 +161,6 @@ function EntryDetailContent() {
   const hintMode = useSettingsStore((s) => s.hintMode);
   const [revealed, setRevealed] = useState(0);
 
-  // This device's own "Still there?" report, so the ask below goes away once
-  // the guest has answered it.
-  const myReport = useConfirmationsStore((s) => s.reported[entryId]);
   const setLastEntry = useRecentStore((s) => s.setLastEntry);
   // Remember where the guest looked last, for the Parks home to pick up from.
   const entryExists = !!entry;
@@ -214,21 +227,24 @@ function EntryDetailContent() {
     verifiedLabel && entry.verifiedAtISO && (entry.verification === "In-person" || entry.verification === "Photo")
       ? formatMonthYear(entry.verifiedAtISO)
       : null;
+  // A "Still there?" report outranks the content, so an unconfirmed find
+  // guests have since seen drops its caveat here, matching the checkmark on
+  // its row. Until then the line stays, whatever this device has reported
+  // and whether or not this build can send reports, since the fact holds.
+  const unchecked = entry.status === "Unverified" && !isConfirmed(entry);
+  const uncheckedSource = unchecked && entry.verification ? UNCHECKED_SOURCE[entry.verification] : null;
+  const uncheckedNote = unchecked ? [uncheckedSource, NOT_CHECKED].filter(Boolean).join(" ") : null;
+  const uncheckedIcon = uncheckedSource && entry.verification ? PROVENANCE_ICON[entry.verification] : UNKNOWN_SOURCE_ICON;
+  // The line near the top has already said who reported an unchecked find, so
+  // the row lower down keeps to the confidence and does not say it twice.
   const provenance = [
     entry.confidence ? `${entry.confidence} sighting` : null,
-    verifiedLabel ? (verifiedWhen ? `${verifiedLabel} ${verifiedWhen}` : verifiedLabel) : null,
+    verifiedLabel && !unchecked ? (verifiedWhen ? `${verifiedLabel} ${verifiedWhen}` : verifiedLabel) : null,
   ]
     .filter(Boolean)
     .join(" · ");
-  const provenanceIcon = PROVENANCE_ICON[entry.verification ?? "Unknown"];
-  // A "Still there?" report outranks the content, so an unconfirmed find
-  // guests have since seen drops its caveat here, matching the checkmark on
-  // its row. The other statuses describe the find itself and always show.
-  const confirmed = isConfirmed(entry);
-  const statusLabel = entry.status && (entry.status !== "Unverified" || !confirmed) ? STATUS_LABEL[entry.status] : null;
-  // The ask only makes sense where a report can actually be sent. A build
-  // without the reporting backend still shows the chip, since the fact holds.
-  const inviteReport = isSupabaseConfigured && entry.status === "Unverified" && !confirmed && !myReport;
+  const provenanceIcon = unchecked ? CONFIDENCE_ICON : PROVENANCE_ICON[entry.verification ?? "Unknown"];
+  const statusLabel = entry.status ? STATUS_LABEL[entry.status] : null;
 
   return (
     <View style={styles.screen}>
@@ -272,10 +288,18 @@ function EntryDetailContent() {
         </View>
 
         <View style={styles.body}>
-          {inviteReport && (
-            <View style={styles.unconfirmed}>
-              <Ionicons name="alert-circle-outline" size={18} color={t.colors.tipText} accessibilityElementsHidden importantForAccessibility="no" />
-              <Text style={styles.unconfirmedText}>{UNCONFIRMED_NOTE}</Text>
+          {uncheckedNote && (
+            // Said once, calmly, and before anything else: where this find
+            // came from. The ask to confirm it lives on the Still there? card.
+            <View style={styles.unchecked} testID="unchecked-note">
+              <Ionicons
+                name={uncheckedIcon.name}
+                size={18}
+                color={t.colors[uncheckedIcon.tone]}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
+              <Text style={styles.uncheckedText}>{uncheckedNote}</Text>
             </View>
           )}
 
@@ -455,12 +479,12 @@ function OutlineChip({ label }: { label: string }) {
   );
 }
 
-/** A caveat about the find itself (unconfirmed, seasonal, removed), styled apart from the plain facts. */
+/** A warning about the find itself (seasonal, props that move, removed), styled apart from the plain facts. */
 function StatusChip({ label }: { label: string }) {
   const t = useTheme();
   const styles = useStyles(createStyles);
   return (
-    <View style={[styles.outlineChip, styles.statusChip]}>
+    <View style={[styles.outlineChip, styles.statusChip]} testID="status-chip">
       <Ionicons name="alert-circle-outline" size={14} color={t.colors.tipText} accessibilityElementsHidden importantForAccessibility="no" />
       <Text style={[styles.outlineChipText, { color: t.colors.tipText }]}>{label}</Text>
     </View>
@@ -690,13 +714,13 @@ const createStyles = (t: Theme) =>
       ...text.meta,
       color: t.colors.textSecondary,
     },
-    unconfirmed: {
+    unchecked: {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: spacing.sm,
       paddingHorizontal: spacing.xs,
     },
-    unconfirmedText: {
+    uncheckedText: {
       ...text.bodySmall,
       flex: 1,
       color: t.colors.textSecondary,
