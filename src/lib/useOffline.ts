@@ -36,7 +36,11 @@ export function useOffline(): boolean {
     }
     return () => {
       cancelled = true;
-      subscription?.remove();
+      try {
+        subscription?.remove();
+      } catch {
+        // A listener without remove(), such as under a test stub: nothing to undo.
+      }
     };
   }, []);
 
