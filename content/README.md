@@ -124,7 +124,7 @@ Fields are listed in the order they go in the file.
 | `confidence` | no | `Obvious`, `Strong`, `Interpretive` |
 | `verification` | no | `In-person`, `Photo`, `Community`, `Documented` (appears in official park material), `Unknown` |
 | `verifiedAtISO` | no | ISO 8601 date of the in-person or photo confirmation |
-| `status` | no | `Current`, `Unverified` (desk researched, not yet checked in person), `Seasonal`, `Variable` (depends on props that move), `Removed` (kept for history, gone from the park). Shown as a chip on the detail screen except for `Current`. |
+| `status` | no | `Current`, `Unverified` (desk researched, not yet checked in person), `Seasonal`, `Variable` (depends on props that move), `Removed` (kept for history, gone from the park). `Seasonal`, `Variable` and `Removed` show as a warning chip on the detail screen. `Unverified` shows as one plain line at the top of the entry, saying where the report came from and that it has not been checked in person, until guest reports confirm the find. `Current` shows nothing. |
 | `accessNotes` | no | free text: what a guest needs to reach the spot, such as resort or dining access |
 | `coordinates` | no | `latitude` and `longitude` as decimal degrees. Entries without coordinates are listed on the map screen but not pinned. |
 | `image` | no | `file` (a photo in `content/images/`), `alt` (required, what it shows), `credit` (optional). See [content/images/README.md](images/README.md) for the rules. Blurred in the app until revealed while hints are on. |

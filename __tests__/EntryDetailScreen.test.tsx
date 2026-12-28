@@ -157,49 +157,163 @@ describe('EntryDetailScreen accessibility', () => {
   });
 });
 
-const UNCONFIRMED_NOTE = "No one has confirmed this one yet. Found it? Tap 'Saw it today' below so others know.";
+const COMMUNITY_NOTE = 'From community reports. Not yet checked in person.';
+const DOCUMENTED_NOTE = 'From official park material. Not yet checked in person.';
+const CARD_INVITE = "Tell the next guest if it's still here. No account needed.";
+
+// The icon mock renders the glyph name as text. Icons are hidden from
+// assistive tech on purpose, since the words beside them already say the same.
+const iconIn = (testID: string, name: string) =>
+  within(screen.getByTestId(testID)).queryByText(name, { includeHiddenElements: true });
 
 describe('EntryDetailScreen unconfirmed finds', () => {
-  const unconfirmed = getAllEntries().find((e) => e.status === 'Unverified')!;
+  const unconfirmed = getAllEntries().find(
+    (e) => e.status === 'Unverified' && e.verification === 'Community' && e.confidence && !confirmations.isConfirmed(e)
+  )!;
+  const documented = getAllEntries().find(
+    (e) => e.status === 'Unverified' && e.verification === 'Documented' && e.confidence && !confirmations.isConfirmed(e)
+  )!;
   const current = getAllEntries().find((e) => e.status === 'Current')!;
 
-  it('labels an unconfirmed find and asks the guest to report it', () => {
+  it('says where an unconfirmed find comes from once, in plain words', () => {
     mockEntryId = unconfirmed.id;
     render(<EntryDetailScreen />);
-    expect(screen.getByText('Not confirmed yet')).toBeTruthy();
-    expect(screen.getByText(UNCONFIRMED_NOTE)).toBeTruthy();
+    expect(screen.getAllByText(COMMUNITY_NOTE)).toHaveLength(1);
+    expect(screen.queryByText('Not confirmed yet')).toBeNull();
+    expect(screen.queryByText(/No one has confirmed/)).toBeNull();
+    expect(screen.queryByText(/Community reported/)).toBeNull();
   });
 
-  it('shows neither on a confirmed find', () => {
+  it('puts that line near the top, ahead of where to look', () => {
+    mockEntryId = unconfirmed.id;
+    render(<EntryDetailScreen />);
+    const tree = JSON.stringify(screen.toJSON());
+    const note = tree.indexOf(COMMUNITY_NOTE);
+    expect(note).toBeGreaterThan(-1);
+    expect(note).toBeLessThan(tree.indexOf('Where to look'));
+    expect(note).toBeLessThan(tree.indexOf('Still there?'));
+  });
+
+  it('keeps the warning chip off an unconfirmed find', () => {
+    mockEntryId = unconfirmed.id;
+    render(<EntryDetailScreen />);
+    expect(screen.queryByText('alert-circle-outline', { includeHiddenElements: true })).toBeNull();
+    expect(iconIn('unchecked-note', 'people-outline')).toBeTruthy();
+  });
+
+  it('leaves the row lower down with the confidence alone', () => {
+    mockEntryId = unconfirmed.id;
+    render(<EntryDetailScreen />);
+    expect(within(screen.getByTestId('provenance')).getByText(`${unconfirmed.confidence} sighting`)).toBeTruthy();
+    expect(iconIn('provenance', 'eye-outline')).toBeTruthy();
+    expect(iconIn('provenance', 'people-outline')).toBeNull();
+  });
+
+  it('names official material as the source when that is where the report came from', () => {
+    if (!documented) return;
+    mockEntryId = documented.id;
+    render(<EntryDetailScreen />);
+    expect(screen.getAllByText(DOCUMENTED_NOTE)).toHaveLength(1);
+    expect(iconIn('unchecked-note', 'document-text-outline')).toBeTruthy();
+    expect(screen.queryByText(/Officially documented/)).toBeNull();
+  });
+
+  it('says only that nobody has checked when the source is not known', () => {
+    const spy = jest.spyOn(query, 'getEntryById').mockReturnValue({ ...unconfirmed, verification: undefined });
+    try {
+      render(<EntryDetailScreen />);
+      expect(screen.getByText('Not yet checked in person.')).toBeTruthy();
+      expect(iconIn('unchecked-note', 'help-circle-outline')).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('never credits an in-person check while saying nobody has checked', () => {
+    // A find sent back for another look keeps the record of its old check.
+    // The status wins, so the screen does not say both things at once.
+    const spy = jest
+      .spyOn(query, 'getEntryById')
+      .mockReturnValue({ ...unconfirmed, verification: 'In-person', verifiedAtISO: '2026-03-01T12:00:00.000Z' });
+    try {
+      render(<EntryDetailScreen />);
+      expect(screen.getAllByText('Not yet checked in person.')).toHaveLength(1);
+      expect(screen.queryByText(/Confirmed in person/)).toBeNull();
+      expect(screen.queryByText('checkmark-circle', { includeHiddenElements: true })).toBeNull();
+      expect(within(screen.getByTestId('provenance')).getByText(`${unconfirmed.confidence} sighting`)).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('leaves the invitation to confirm to the Still there? card', () => {
+    mockEntryId = unconfirmed.id;
+    render(<EntryDetailScreen />);
+    expect(screen.getAllByText(CARD_INVITE)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Saw it today' })).toBeTruthy();
+  });
+
+  it('shows no such line on a confirmed find', () => {
     mockEntryId = current.id;
     render(<EntryDetailScreen />);
-    expect(screen.queryByText('Not confirmed yet')).toBeNull();
-    expect(screen.queryByText(UNCONFIRMED_NOTE)).toBeNull();
+    expect(screen.queryByTestId('unchecked-note')).toBeNull();
+    expect(screen.queryByText(/Not yet checked in person/)).toBeNull();
   });
 
-  it('drops the ask once this device has reported, but keeps the label', () => {
+  it('keeps the line after this device has reported, since only the reports the app ships with count', () => {
     mockEntryId = unconfirmed.id;
     useConfirmationsStore.setState({ reported: { [unconfirmed.id]: { status: 'seen', at: Date.now() } } });
     render(<EntryDetailScreen />);
-    expect(screen.getByText('Not confirmed yet')).toBeTruthy();
-    expect(screen.queryByText(UNCONFIRMED_NOTE)).toBeNull();
+    expect(screen.getByText(COMMUNITY_NOTE)).toBeTruthy();
   });
 
-  it('keeps the label but drops the ask in a build where reports cannot be sent', () => {
+  it('keeps the line in a build where reports cannot be sent', () => {
     reports.isSupabaseConfigured = false;
     mockEntryId = unconfirmed.id;
     render(<EntryDetailScreen />);
-    expect(screen.getByText('Not confirmed yet')).toBeTruthy();
-    expect(screen.queryByText(UNCONFIRMED_NOTE)).toBeNull();
+    expect(screen.getByText(COMMUNITY_NOTE)).toBeTruthy();
   });
 
-  it('drops both once guest reports confirm the find', () => {
+  it('drops the line once guest reports confirm the find, and credits the source lower down instead', () => {
     const spy = jest.spyOn(confirmations, 'isConfirmed').mockReturnValue(true);
     try {
       mockEntryId = unconfirmed.id;
       render(<EntryDetailScreen />);
-      expect(screen.queryByText('Not confirmed yet')).toBeNull();
-      expect(screen.queryByText(UNCONFIRMED_NOTE)).toBeNull();
+      expect(screen.queryByTestId('unchecked-note')).toBeNull();
+      expect(screen.queryByText(/Not yet checked in person/)).toBeNull();
+      expect(screen.getAllByText(/Community reported/)).toHaveLength(1);
+      expect(iconIn('provenance', 'people-outline')).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('EntryDetailScreen status chip', () => {
+  const CHIPS = [
+    ['Seasonal', 'Seasonal'],
+    ['Variable', 'Props move'],
+    ['Removed', 'Removed'],
+  ] as const;
+
+  it.each(CHIPS)('warns about a %s find, which changes what a guest should do', (status, label) => {
+    const spy = jest.spyOn(query, 'getEntryById').mockReturnValue({ ...entry, status });
+    try {
+      render(<EntryDetailScreen />);
+      const chip = screen.getByTestId('status-chip');
+      expect(within(chip).getByText(label)).toBeTruthy();
+      expect(within(chip).getByText('alert-circle-outline', { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByTestId('unchecked-note')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('shows no chip on a current find', () => {
+    const spy = jest.spyOn(query, 'getEntryById').mockReturnValue({ ...entry, status: 'Current' });
+    try {
+      render(<EntryDetailScreen />);
+      expect(screen.queryByTestId('status-chip')).toBeNull();
     } finally {
       spy.mockRestore();
     }
@@ -208,10 +322,8 @@ describe('EntryDetailScreen unconfirmed finds', () => {
 
 describe('EntryDetailScreen provenance row', () => {
   const byVerification = (verification: HiddenMickeyEntry['verification']) =>
-    getAllEntries().find((e) => e.verification === verification)!;
-  // The icon mock renders the glyph name as text. The icon is hidden from
-  // assistive tech on purpose, since the words beside it already say the same.
-  const icon = (name: string) => within(screen.getByTestId('provenance')).queryByText(name, { includeHiddenElements: true });
+    getAllEntries().find((e) => e.verification === verification && e.status === 'Current')!;
+  const icon = (name: string) => iconIn('provenance', name);
 
   it('gives an in-person confirmation the checkmark', () => {
     mockEntryId = byVerification('In-person').id;
@@ -228,9 +340,12 @@ describe('EntryDetailScreen provenance row', () => {
   });
 
   it('marks a community report with people, never a checkmark', () => {
-    mockEntryId = byVerification('Community').id;
+    // No shipped find is both current and community sourced, so borrow one
+    // whose status is about the find itself and not about who checked it.
+    const seasonal = getAllEntries().find((e) => e.verification === 'Community' && e.status === 'Seasonal')!;
+    mockEntryId = seasonal.id;
     render(<EntryDetailScreen />);
-    expect(screen.getByText(/Community reported/)).toBeTruthy();
+    expect(screen.getAllByText(/Community reported/)).toHaveLength(1);
     expect(icon('people-outline')).toBeTruthy();
     expect(icon('checkmark-circle')).toBeNull();
     expect(icon('checkmark')).toBeNull();
@@ -245,7 +360,7 @@ describe('EntryDetailScreen provenance row', () => {
   });
 
   it('shows a question mark when the verification is unknown', () => {
-    const spy = jest.spyOn(query, 'getEntryById').mockReturnValue({ ...entry, verification: 'Unknown' });
+    const spy = jest.spyOn(query, 'getEntryById').mockReturnValue({ ...entry, status: 'Current', verification: 'Unknown' });
     try {
       render(<EntryDetailScreen />);
       expect(screen.getByText(`${entry.confidence} sighting`)).toBeTruthy();
