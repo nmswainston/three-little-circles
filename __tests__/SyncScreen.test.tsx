@@ -74,6 +74,27 @@ describe('SyncScreen', () => {
     expect(mockSendCode).not.toHaveBeenCalled();
   });
 
+  it('clears the wrong-code message as soon as the guest edits the code', async () => {
+    mockGetAccount.mockResolvedValue(null);
+    mockSendCode.mockResolvedValue({ ok: true, mode: 'link' });
+    mockConfirmCode.mockResolvedValue({ ok: false, message: "That code didn't work. Send a new one and try again." });
+    render(<SyncScreen />);
+    fireEvent.changeText(await screen.findByLabelText('Email address'), 'a@b.co');
+    fireEvent.press(screen.getByText('Send code'));
+    fireEvent.changeText(await screen.findByLabelText('6 digit code'), '000000');
+    fireEvent.press(screen.getByText('Confirm'));
+    expect(await screen.findByText(/That code didn't work/)).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('6 digit code'), '00000');
+    expect(screen.queryByText(/That code didn't work/)).toBeNull();
+  });
+
+  it('says plainly that marks taken off sync too', async () => {
+    mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
+    render(<SyncScreen />);
+    expect(await screen.findByText(/marks you take off, show up on your other phones/)).toBeTruthy();
+    expect(screen.queryByText(/never removed/)).toBeNull();
+  });
+
   it('shows the account, syncs on demand, and confirms before signing out or deleting', async () => {
     mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
     render(<SyncScreen />);

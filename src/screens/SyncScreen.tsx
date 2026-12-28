@@ -231,7 +231,10 @@ export default function SyncScreen() {
           <Text style={styles.fieldLabel}>Code from your email</Text>
           <TextInput
             value={code}
-            onChangeText={(v) => setCode(cleanCode(v))}
+            onChangeText={(v) => {
+              setCode(cleanCode(v));
+              setError(undefined);
+            }}
             placeholder={"0".repeat(CODE_LENGTH)}
             placeholderTextColor={t.colors.textMuted}
             style={[styles.input, styles.codeInput]}
@@ -300,7 +303,7 @@ export default function SyncScreen() {
           <Ionicons name="sync-outline" size={18} color={t.colors.onInk} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={styles.primaryButtonText}>Sync now</Text>
         </Pressable>
-        <Text style={styles.help}>Syncing happens by itself when you open the app and after you mark a find. Finds and badges are combined across phones, never removed.</Text>
+        <Text style={styles.help}>Syncing happens by itself when you open the app and after you mark a find. Finds you mark, and marks you take off, show up on your other phones. Badges you earn are kept.</Text>
         <Pressable onPress={askSignOut} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
           <Text style={styles.secondaryButtonText}>Sign out</Text>
         </Pressable>
