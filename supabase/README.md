@@ -87,9 +87,10 @@ Set `status` to `approved` or `rejected`. `reviewer_notes` is for you. The SQL
 at the bottom of `schema.sql` does the same thing from the SQL editor if you
 prefer.
 
-Rejecting a row only changes its status. The privacy policy tells guests that
-a rejected submission and its photo are deleted, and nothing does that for
-you. After rejecting, delete both by hand:
+Rejecting a row only changes its status, and nothing deletes the row or its
+photo for you. The privacy policy tells guests that nothing is deleted
+automatically and that they can ask for a submission to be removed, so clear
+rejected ones out by hand:
 
 1. Copy the row's `photo_path`, if it has one. It reads
    `<install id>/<file name>`.
@@ -102,9 +103,11 @@ you. After rejecting, delete both by hand:
    ```
 
 Do the same when someone emails asking for a submission to be removed, and
-delete any copy already imported into `content/inbox/`. Submissions are not
-linked to a Sync account, so deleting an account in the app does not remove
-them.
+delete any copy already imported into `content/inbox/`. Deleting an account
+in the app does not remove submissions. The `submissions` table holds no
+account id, but a photo sent while the phone held a server session is recorded
+in Storage with that session's user id as its owner, so a photo can be tied to
+an account even though its row is not.
 
 ## Importing approved sightings
 
