@@ -90,10 +90,15 @@ describe('SyncScreen', () => {
 
   // This is the one thing a guest reads before typing an email address, so it
   // has to name everything the account keeps (SyncData in src/lib/sync.ts).
+  // That includes reports sent before signing in: the phone's record of them
+  // goes into the synced copy, and with a new email the server keeps the same
+  // id, so the rows it already holds sit under the account too.
   it('says what is saved to the account before asking for an email', async () => {
     mockGetAccount.mockResolvedValue(null);
     render(<SyncScreen />);
-    const saved = await screen.findByText(/Sync saves your email address and a copy of your finds, badges, and "Still there\?" reports to your account online\./);
+    const saved = await screen.findByText(
+      /Sync saves your email address and a copy of your finds, badges, and "Still there\?" reports to your account online, including reports this phone has already sent\./
+    );
     expect(saved).toBeTruthy();
     expect(screen.queryByText(/Only your email/)).toBeNull();
     expect(within(saved).getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
@@ -120,6 +125,15 @@ describe('SyncScreen', () => {
     expect(await screen.findByText(/when you open the app or come back to it/)).toBeTruthy();
     expect(screen.getByText(/after you mark a find or send a "Still there\?" report/)).toBeTruthy();
     expect(screen.getByText(/Badges you earn are kept, and so is a record of your reports\./)).toBeTruthy();
+  });
+
+  // The delete dialog sends the guest to the privacy policy, and it only opens
+  // from the signed-in step, so the link has to be on that step as well.
+  it('keeps the privacy policy within reach of a signed-in guest', async () => {
+    mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
+    render(<SyncScreen />);
+    await screen.findByText('a@b.co');
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
   });
 
   it('shows the account, syncs on demand, and confirms before signing out or deleting', async () => {

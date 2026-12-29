@@ -265,7 +265,7 @@ export default function SubmitSightingScreen() {
           </Text>
           <Text style={styles.subtitle}>
             {photoMode
-              ? `Help the next guest spot ${forTitle}. A person reviews every photo before it is shown. Your photo may hold details your camera saved, such as where it was taken. Only reviewers see those, and they are removed before any photo is shown.`
+              ? `Help the next guest spot ${forTitle}. A person reviews every photo before it is shown. Your photo may hold details your camera saved, such as where it was taken. Only reviewers see those, and the copy shown in the app is made without them.`
               : "Spotted a Hidden Mickey we don't have? Tell us where to look. A person checks every suggestion before it goes live."}
           </Text>
         </View>

@@ -171,6 +171,14 @@ export default function SyncScreen() {
     </View>
   );
 
+  // Shown on the email step and the signed-in step. The delete dialog points
+  // the guest to the policy, so it has to be reachable from where that opens.
+  const privacyLink = (
+    <Text style={styles.link} onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})} accessibilityRole="link">
+      Privacy policy
+    </Text>
+  );
+
   const errorLine = error ? (
     <Text style={styles.error} accessibilityLiveRegion="polite">
       {error}
@@ -222,11 +230,8 @@ export default function SyncScreen() {
         </Pressable>
         <Text style={styles.help}>We email you a {CODE_LENGTH} digit code. No password. The same step signs you in again later or on a new phone.</Text>
         <Text style={styles.help}>
-          Sync saves your email address and a copy of your finds, badges, and "Still there?" reports to your account online. The first sync combines what is on this
-          phone with what is in your account. Signing out later does not undo that.{" "}
-          <Text style={styles.link} onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})} accessibilityRole="link">
-            Privacy policy
-          </Text>
+          Sync saves your email address and a copy of your finds, badges, and "Still there?" reports to your account online, including reports this phone has already
+          sent. The first sync combines what is on this phone with what is in your account. Signing out later does not undo that. {privacyLink}
         </Text>
       </View>
     );
@@ -311,7 +316,7 @@ export default function SyncScreen() {
         </Pressable>
         <Text style={styles.help}>
           Syncing happens by itself when you open the app or come back to it, and a few seconds after you mark a find or send a "Still there?" report. Finds you mark,
-          and marks you take off, show up on your other phones. Badges you earn are kept, and so is a record of your reports.
+          and marks you take off, show up on your other phones. Badges you earn are kept, and so is a record of your reports. {privacyLink}
         </Text>
         <Pressable onPress={askSignOut} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
           <Text style={styles.secondaryButtonText}>Sign out</Text>
