@@ -13,7 +13,9 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
  * Supabase client. Only the anon key ever ships in the app; what it can do is
  * limited by the row-level security policies in supabase/schema.sql. For
  * "Still there?" reports the app first signs in anonymously, and the session
- * is kept on the device so one install is one voter.
+ * is kept on the device so one install is one voter. Signing in to Sync
+ * (src/lib/syncAccount.ts) gives that same user an email address, or switches
+ * the device to an account that already has one.
  */
 export const supabase: SupabaseClient = createClient(
   supabaseUrl ?? 'https://placeholder.supabase.co',
@@ -46,9 +48,13 @@ if (!isSupabaseConfigured && __DEV__) {
 export type SessionResult = { ok: true } | { ok: false; message: string };
 
 /**
- * Makes sure this install has an anonymous Supabase user. Its id is what
- * "Still there?" rows are tied to on the server, so a client cannot vote as
- * someone else or as many devices. Nothing about the person is collected.
+ * Makes sure this install has a Supabase user, creating an anonymous one when
+ * it has none. Its id is what "Still there?" rows are tied to on the server,
+ * so a client cannot vote as someone else or as many devices. Nothing about
+ * the person is collected at this point. If the guest later signs in to Sync
+ * with a new email address, the address is attached to this same id (see
+ * sendCode in src/lib/syncAccount.ts), so the reports already sent under it
+ * then belong to an account with an email address.
  * Needs Anonymous sign-ins turned on in the project (see supabase/README.md).
  */
 export async function ensureAnonymousSession(): Promise<SessionResult> {

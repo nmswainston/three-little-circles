@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { useUnlockStore } from '../store/useUnlockStore';
 import { getPurchaseProvider, isParkLocked, isUnlockEnabled, PurchaseResult } from './unlock';
 
@@ -9,6 +10,17 @@ export function useParkLocked(parkId: string | undefined): boolean {
 }
 
 export type UnlockBusy = 'purchase' | 'restore' | null;
+
+/**
+ * What Restore says when the store has no purchase. A purchase belongs to the
+ * Apple or Google account on the phone, never to the Sync account, so the
+ * line names the store account instead of saying "this account".
+ */
+export function noPurchaseMessage(os: string = Platform.OS): string {
+  if (os === 'ios') return 'No earlier purchase found for your Apple account.';
+  if (os === 'android') return 'No earlier purchase found for your Google account.';
+  return 'No earlier purchase found for your Apple or Google account.';
+}
 
 /** Price, buy and restore for the unlock card, on a locked park and in Settings. */
 export function useUnlock() {
@@ -40,7 +52,7 @@ export function useUnlock() {
           setMessage(null);
           break;
         case 'not-found':
-          setMessage('No earlier purchase found on this account.');
+          setMessage(noPurchaseMessage());
           break;
         case 'unavailable':
           setMessage("Purchases aren't available in this version yet.");

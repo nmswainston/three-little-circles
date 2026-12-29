@@ -196,7 +196,11 @@ describe('runSync', () => {
     const trails: Record<string, Trail> = {};
     for (let i = 0; i < 6000; i += 1) trails[`some-fairly-long-entry-id-number-${i}`] = { at: 1760000000000, marked: 1760000000000, unmarked: 1760000100000 };
     const phone = new Device({ ...empty(), trails });
-    expect(await phone.sync(server)).toMatchObject({ ok: false, reason: 'too-big' });
+    const outcome = await phone.sync(server);
+    expect(outcome).toMatchObject({ ok: false, reason: 'too-big' });
+    // The message has to offer something the guest can do in any build.
+    expect(outcome).toMatchObject({ message: expect.stringContaining('Backup in Settings can move it to another phone') });
+    expect(outcome).toMatchObject({ message: expect.not.stringContaining('support') });
     expect(server.writes).toBe(0);
   });
 

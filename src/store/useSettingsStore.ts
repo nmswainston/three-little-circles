@@ -38,7 +38,9 @@ interface SettingsState {
   setOnboarded: (onboarded: boolean) => void;
   /**
    * Random id generated once per install. Sent with sightings so the server
-   * can rate-limit them. Not a hardware identifier and not tied to a person.
+   * can rate-limit them. Not a hardware identifier. A sighting sent with a
+   * credit name carries that name in the same row as this id, so the id is
+   * only as anonymous as what the guest typed.
    */
   deviceId: string;
 }

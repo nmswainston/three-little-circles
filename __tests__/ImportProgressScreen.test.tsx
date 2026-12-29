@@ -116,6 +116,11 @@ describe('ImportProgressScreen', () => {
     });
     fireEvent.press(screen.getByText('Replace everything'));
     expect(alertSpy).toHaveBeenCalledWith('Replace everything?', expect.stringContaining("can't be undone"), expect.any(Array));
+    // With Sync on, a replace reaches past this phone, and the dialog says how.
+    const warning = alertSpy.mock.calls[0][1] as string;
+    expect(warning).toContain('on this phone will be replaced by the backup');
+    expect(warning).toContain("If you're signed in to Sync, finds this removes are also unmarked on your other phones");
+    expect(warning).toContain('badges and reports saved to your account come back to this phone');
     expect(screen.queryByText('Imported')).toBeNull();
     expect(useSettingsStore.getState().hintMode).toBe(true);
 

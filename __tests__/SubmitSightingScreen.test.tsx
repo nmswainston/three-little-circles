@@ -50,6 +50,16 @@ describe('SubmitSightingScreen for a photo of a find in the guide', () => {
     expect(screen.getByRole('button', { name: 'Send photo' })).toBeTruthy();
   });
 
+  // The upload is shrunk on the phone, but if that step fails the file goes
+  // as it is (shrinkPhoto in src/lib/submissions.ts), so no promise is made
+  // about the copy that is sent, only about who sees it and what is shown.
+  it('is honest about what the photo may carry and who sees it', () => {
+    render(<SubmitSightingScreen />);
+    expect(screen.getByText(/A person reviews every photo before it is shown\./)).toBeTruthy();
+    expect(screen.getByText(/Your photo may hold details your camera saved, such as where it was taken\./)).toBeTruthy();
+    expect(screen.getByText(/Only reviewers see those, and they are removed before any photo is shown\./)).toBeTruthy();
+  });
+
   it('refuses to send without a photo', async () => {
     render(<SubmitSightingScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Send photo' }));

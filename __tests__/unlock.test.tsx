@@ -16,7 +16,7 @@ import {
   PurchaseResult,
   setPurchaseProvider,
 } from '../src/lib/unlock';
-import { refreshUnlock } from '../src/lib/useUnlock';
+import { noPurchaseMessage, refreshUnlock } from '../src/lib/useUnlock';
 import { useUnlockStore } from '../src/store/useUnlockStore';
 
 let mockParams: Record<string, string> = {};
@@ -170,8 +170,17 @@ describe('buying and restoring', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Restore purchases'));
     });
-    expect(screen.getByText('No earlier purchase found on this account.')).toBeTruthy();
+    expect(screen.getByText(noPurchaseMessage())).toBeTruthy();
+    expect(screen.queryByText(/this account/)).toBeNull();
     expect(useUnlockStore.getState().unlocked).toBe(false);
+  });
+
+  // The app has its own optional Sync account now, and a purchase is never
+  // tied to it, so the line names the store account.
+  it('names the store account a purchase belongs to', () => {
+    expect(noPurchaseMessage('ios')).toBe('No earlier purchase found for your Apple account.');
+    expect(noPurchaseMessage('android')).toBe('No earlier purchase found for your Google account.');
+    expect(noPurchaseMessage('web')).toBe('No earlier purchase found for your Apple or Google account.');
   });
 
   it('says purchases are not available when no store is plugged in', async () => {

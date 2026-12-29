@@ -63,7 +63,7 @@ export default function ImportProgressScreen() {
     if (mode === "replace") {
       confirm(
         "Replace everything?",
-        "Finds, badges, settings, and reports on this phone will be replaced by the backup. This can't be undone.",
+        "Finds, badges, settings, and reports on this phone will be replaced by the backup. If you're signed in to Sync, finds this removes are also unmarked on your other phones, and badges and reports saved to your account come back to this phone. This can't be undone.",
         run,
         "Replace"
       );
