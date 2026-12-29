@@ -13,16 +13,22 @@ checklist, then paste-ready text and answers for the Play Console forms.
   remote version codes that increment on every production build.
 - Adaptive icon with a monochrome layer for themed icons, plus light and dark
   splash images.
-- Only the permissions the app uses. Location (fine and coarse, foreground
-  only), camera, internet, and vibrate for haptics. Storage read and write are
-  capped at Android 12, and on Android 13 and later the image picker uses the
+- Only the permissions the app uses, as far as the checkout shows. Location
+  (fine and coarse, foreground only), camera, internet, vibrate for haptics,
+  and network state and Wi-Fi state, which the network status library
+  declares for the offline check. Storage read and write are capped at
+  Android 12, and on Android 13 and later the image picker uses the
   system photo picker, so the manifest never asks for `READ_MEDIA_IMAGES` and
   Play will not ask for a photo permissions declaration. Microphone and "draw
   over other apps" are removed in `app.config.js`. No background location and
-  no foreground service. This list comes from the app's own config. Libraries
-  can add permissions of their own when a build merges their manifests, so
-  read the real list in a built bundle before you answer the Advertising ID
-  question under App content.
+  no foreground service. This list comes from the app's config and the
+  libraries in the checkout. One library cannot be read that way: the
+  purchases library (`react-native-purchases`) is compiled into every build,
+  even while the one-time unlock is off, and its Android parts are only
+  pulled in when a build is made. It may add Google's billing permission and
+  the advertising id permission. Read the real list in a built bundle before
+  you answer the Advertising ID question under App content, then bring this
+  bullet in line with what you saw.
 - `eas submit` sends production builds to the internal testing track as a
   draft (`eas.json`), which is what Play requires while the app has never been
   reviewed.
@@ -222,8 +228,9 @@ before answering. The app's own code does not use the advertising id, and the
 app has no ads or analytics library. But the purchases library
 (`react-native-purchases`) is compiled into every build, even while the
 one-time unlock is switched off, and a library's manifest is merged into the
-app's when the build is made. Upload a production `.aab` to internal testing,
-open it in App bundle explorer, and look for
+app's when the build is made. Upload a production `.aab` to a draft internal
+testing release (you do not need to roll it out), open it in App bundle
+explorer, and look for
 `com.google.android.gms.permission.AD_ID` in its permissions. If it is not
 there, answer No. If it is there, No will not match the bundle. Decide then
 whether to block the permission in `app.config.js`, which is a native change
@@ -262,6 +269,12 @@ synced progress is sent with no further tap: when the app opens, when it
 comes back to the front, and a few seconds after progress changes, until the
 person signs out or deletes the account. The exception is the update check
 id in the last row, which is sent each time the app opens.
+
+One more request runs by itself. Once a phone has sent a report or signed in,
+the app renews its session with Supabase while it is open. That request
+carries the id the phone already has and no new type of data, and it only
+starts after the person's own choice, so it is not counted as a second
+exception here (check against the live form).
 
 Tick **Account management** as well for Email address and User IDs, since
 they are what make the account, sign the person in, and let them delete it.

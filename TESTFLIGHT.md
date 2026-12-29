@@ -1,7 +1,8 @@
 # TestFlight
 
 The readiness checklist, then paste-ready text for the App Store Connect fields.
-Each field's limit is 4000 characters; all of these are well under.
+Each field's limit is 4000 characters. All of these fit, but What to Test is
+close to the limit, so count it again whenever you add to it.
 
 ---
 
@@ -58,8 +59,9 @@ should surprise you at submit time.
    sign-in with a six digit code, and a sender for the code email. A
    reviewer has to be able to sign in and to delete the account, so try both
    on a real build before you submit. Leave CAPTCHA off in the Supabase
-   dashboard. The app has no CAPTCHA step, so turning it on breaks "Still
-   there?" reports and the email code sign-in in builds already shipped.
+   dashboard, even if `supabase/README.md` still says to turn it on. The app
+   has no CAPTCHA step, so turning it on breaks the first "Still there?"
+   report from a phone and the email code sign-in in builds already shipped.
 4. Confirm the privacy policy is live: open
    https://nmswainston.github.io/three-little-circles/privacy.html in a
    browser and expect the page, not a 404. Do the same for
@@ -121,7 +123,11 @@ Review. Paste the review notes below when it asks.
   - Contact Info, Email Address: only if the person types it on the Sync
     screen to sign in. It is used to send the six digit sign-in code and to
     find their account, and it is kept with the account until the account
-    is deleted.
+    is deleted. The address goes to the server when they tap "Send code",
+    before the code is checked. What the server keeps of an address that
+    is never confirmed is not something this repository shows, and the
+    in-app delete only works for a signed-in account, so never say the
+    address is kept only once it is confirmed.
   - Contact Info, Name: only if the person types one and ticks the credit
     box on a suggestion.
   - User Content, Photos and Other User Content: the suggestion itself
@@ -144,7 +150,10 @@ Review. Paste the review notes below when it asks.
     reports. It starts out anonymous. If the person signs in to Sync with a
     new email address it becomes their account id. Reports the phone
     already sent, and later ones, then sit under an account that has an
-    email address, and the synced progress is stored under it too.
+    email address, and the synced progress is stored under it too. Once a
+    phone has this id, the app renews its session with the server by
+    itself while it is open. That request carries the same id and no new
+    type of data.
   - Identifiers, Device ID: the random install id sent with each
     suggestion. There is a second one to decide on: each time the app
     opens, the update check sends Expo's update service a random install id
@@ -193,7 +202,7 @@ one phone, an optional sign-in with an email code keeps your finds and badges
 on all of them. Signing in saves your email address and a copy of your
 progress to your account, and you can delete the account in the app.
 
-This build covers 762 entries, 643 Hidden Mickeys and 119 other hidden
+This build covers 771 entries, 646 Hidden Mickeys and 125 other hidden
 details, across Magic Kingdom, EPCOT, Disney's Hollywood Studios, Disney's
 Animal Kingdom, Disney Springs, the Walt Disney World resorts, Disneyland Park,
 Disney California Adventure, the Disneyland Resort hotels, and Downtown Disney,
@@ -240,21 +249,17 @@ on Profile. These are the parts I most want eyes on:
   Badges you cannot reach with the content that ships today are meant to stay
   hidden, so tell me if you see one that looks impossible.
 - Share progress, from Profile, from a park, or from a single entry.
-- Backup, under Settings. It exports your progress as a block of text. Send it to
-  yourself, then import it back. An iPhone backup carries your progress as well
-  from this build on, but this is still the way to move it by hand, with no
-  sign-in, so I would like to know it survives a round trip. And if you
-  restore this iPhone from a backup or set up a new one from it, tell me
-  whether your finds came with you.
-- Sync, under Settings ("Sync across devices"). It is new and optional. Sign
-  in with your email address and the six digit code we email you, on two
-  phones if you have them, iPhone or Android. Mark a find on one and tell me
-  whether it shows up on the other. Then try Sign out, which should sign out
-  that phone only, and "Delete my account and synced data". Tell me whether
-  the words on each screen matched what happened. Signing in saves your email
-  address and a copy of your finds, badges, and "Still there?" reports to
-  your account. Deleting the account removes them from our server and leaves
-  what is on your phone alone.
+- Backup, under Settings. It exports your progress as a block of text. Send it
+  to yourself, import it back, and tell me whether it survives the round trip.
+  An iPhone backup carries your progress too, so if you restore this iPhone
+  from one, or set up a new one from it, tell me whether your finds came with
+  you.
+- Sync, under Settings. New and optional. Sign in with your email address and
+  the six digit code we email you, on two phones if you can. Mark a find on
+  one and tell me whether it shows up on the other. Then try Sign out, which
+  should sign out that phone only, and "Delete my account and synced data".
+  Signing in saves your email address and a copy of your finds, badges, and
+  "Still there?" reports to your account.
 
 **In a park, if you are going**
 
