@@ -10,31 +10,19 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to the function by
 // Supabase itself. Nothing needs to be set by hand.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-
-const json = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+// The checks and the order of the steps live in handler.ts, which the Jest
+// suite tests. Deno needs the ".ts" on a local import.
+import { handleDeleteAccount } from "./handler.ts";
 
 Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json(405, { error: "Use POST." });
-
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!token) return json(401, { error: "Sign in first." });
-
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-    auth: { persistSession: false, autoRefreshToken: false },
+  const result = await handleDeleteAccount(req, {
+    createAdmin: () =>
+      createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      }),
   });
-
-  // Ask Supabase who this token belongs to. Never trust an id sent in the body.
-  const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) return json(401, { error: "Sign in first." });
-  if (data.user.is_anonymous) return json(400, { error: "Only a signed-in account can be deleted." });
-
-  const userId = data.user.id;
-  const reports = await admin.from("confirmations").delete().eq("device_id", userId);
-  if (reports.error) return json(500, { error: "Could not delete the account. Try again." });
-
-  const deleted = await admin.auth.admin.deleteUser(userId);
-  if (deleted.error) return json(500, { error: "Could not delete the account. Try again." });
-
-  return json(200, { ok: true });
+  return new Response(JSON.stringify(result.body), {
+    status: result.status,
+    headers: { "Content-Type": "application/json" },
+  });
 });
