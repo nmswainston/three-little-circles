@@ -264,10 +264,13 @@ Data safety form have to say so in the same release.
 
    A guest can also ask for deletion without the app, from
    https://nmswainston.github.io/three-little-circles/delete-account.html.
-   Handle that request by hand. Find the user by email address under
+   Handle that request by hand, and act only on one sent from the account's
+   own email address: that page tells guests to write from it, and it is the
+   only proof the account is theirs. Find the user by that address under
    **Authentication > Users** and copy its id, delete its reports from the
-   SQL Editor, then delete the user on that same page. The progress row goes
-   with the user.
+   SQL Editor with the statement below, then go back to
+   **Authentication > Users** and delete the user. The progress row goes with
+   the user.
 
    ```sql
    delete from public.confirmations where device_id = '<user id>';

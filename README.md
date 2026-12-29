@@ -273,7 +273,13 @@ Never ship a store build with the Test Store key: the stores reject it.
 1. Create the product in both stores with the same id: a non-consumable in App Store Connect, a one-time product in Play Console. Apple needs the Paid Apps agreement, tax and banking first; Play needs a payments profile.
 2. In RevenueCat, add the App Store and Play Store apps, import the store products, attach them to `all_parks`, and add them to the offering's package.
 3. Check that the purchase section of `docs/privacy.html` still matches what the app sends, update App Privacy ("Purchases") and Play Data safety ("Purchase history"), and change the content rating answer about in-app purchases. Do this before step 4, because step 4 can reach phones without a store release.
-4. Put the `appl_` and `goog_` keys and `EXPO_PUBLIC_UNLOCK_ENABLED=true` in the EAS production environment, then make a new build for the stores. Mind what does and does not need that build. The purchase SDK is already compiled into every build made from this code, so nothing native is missing. What turns purchases on is those three values, and they are read when the JavaScript is bundled, by `eas build` and by `eas update` alike. Once they are in the production environment, the next `eas update --environment production` turns the unlock on in builds people already have, even an update that only carries content. That is read from how Expo bundles `EXPO_PUBLIC_` values and has not been checked by publishing one. Only a build made before `react-native-purchases` was added would need a new build to get the SDK, since an update can't add native code.
+4. Put the `appl_` and `goog_` keys and `EXPO_PUBLIC_UNLOCK_ENABLED=true` in the EAS production environment, make a new build, and submit it to the stores with the product.
+
+   The build is for store review, not for the SDK. Apple reviews an app's first in-app purchase together with a new version of the app, so the unlock goes in with a store release. That is store policy, not something read from this repository: confirm it in App Store Connect, and check what Play Console asks for, before planning around it. The purchase SDK itself is already compiled into every build made from this code, so nothing native is missing. Only a build made before `react-native-purchases` was added would need a new build to get it, since an update can't add native code.
+
+   Turning the unlock on does not need a build. What turns it on is those three values, and they are read when the JavaScript is bundled, by `eas build` and by `eas update` alike. Once they are in the production environment, the next production update turns the unlock on in builds people already have, even an update that only carries content. That goes for `eas update --environment production` and for the `publish-production-update.yml` workflow. It is read from how Expo bundles `EXPO_PUBLIC_` values and has not been checked by publishing one.
+
+   So mind the timing. From the moment the values go in until the product is approved and on sale in both stores, publish no production update. One published in between could show guests locked parks before the purchase can go through.
 5. Test with a sandbox account (TestFlight) and a license tester (Play internal track), including Restore purchases on a fresh install.
 
 ## Data and Persistence
@@ -325,9 +331,10 @@ signed in has not been checked by restoring one. Export and import remain the
 way to move progress between an iPhone and an Android phone without an
 account.
 
-Sync is the third way to carry progress, and the only one that uses a
-server. It is off until a guest signs in: Profile, the gear, Settings, "Sync
-across devices", then an email address and the six digit code sent to it.
+Sync is the third way to carry progress, and the only one that keeps a copy
+on our server (the Supabase project). It is off until a guest signs in:
+Profile, the gear, Settings, "Sync across devices", then an email address
+and the six digit code sent to it.
 There is no password. Once signed in, the app syncs by itself when it opens,
 when it comes back to the foreground, and a few seconds after progress
 changes. The first sync merges both ways: what is on the phone goes into the

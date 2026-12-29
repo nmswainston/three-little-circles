@@ -13,8 +13,8 @@
 --   * a per-device rate limit of 5 submissions per hour
 --   * public.confirmations  "Still there?" reports, tied to a Supabase user
 --     the server issues (Authentication > Sign In / Providers > Anonymous
---     must be on), so a client cannot vote as many devices. That user is
---     anonymous until the guest signs in to Sync with a new email address,
+--     must be on), so a client cannot vote under an id it chose. That user
+--     is anonymous until the guest signs in to Sync with a new email address,
 --     after which the same id belongs to an account with an email address.
 
 create extension if not exists pgcrypto;
