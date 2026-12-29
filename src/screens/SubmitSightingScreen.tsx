@@ -145,6 +145,9 @@ export default function SubmitSightingScreen() {
       setWhereToLook("");
     }
     setNote("");
+    // A name left behind would count as content and save the draft again.
+    setContactName("");
+    setCreditOk(false);
   };
 
   const destination = destinations.find((d) => d.parkId === parkId);

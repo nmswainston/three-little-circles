@@ -156,6 +156,18 @@ describe('unsent drafts', () => {
     expect(useDraftStore.getState().drafts[NEW_FIND_DRAFT]).toBeUndefined();
   });
 
+  it('does not bring back a discarded credit name', async () => {
+    useDraftStore.getState().saveDraft(NEW_FIND_DRAFT, {
+      parkId: undefined, attraction: '', land: '', title: 'Old title', whereToLook: '', difficulty: 'Medium',
+      locationType: 'Queue', note: '', contactName: 'Sam', creditOk: true,
+    });
+    const view = render(<SubmitSightingScreen />);
+    await waitFor(() => expect(screen.getByLabelText('Short title').props.value).toBe('Old title'));
+    fireEvent.press(screen.getByRole('button', { name: 'Discard the saved draft' }));
+    view.unmount();
+    expect(useDraftStore.getState().drafts[NEW_FIND_DRAFT]).toBeUndefined();
+  });
+
   it('ignores a draft older than a month', async () => {
     useDraftStore.setState({
       drafts: {
