@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import EntryDetailScreen from '../src/screens/EntryDetailScreen';
 import TodayScreen from '../src/screens/TodayScreen';
@@ -142,6 +142,20 @@ describe('TodayScreen', () => {
     expect(useTodayStore.getState().ids).toEqual([]);
     expect(useFoundStore.getState().found).toEqual({ [first.id]: 1 });
     alert.mockRestore();
+  });
+
+  it('asks with the browser dialog on web, where Alert shows nothing', () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'web');
+    const ask = jest.fn(() => true);
+    const original = window.confirm;
+    window.confirm = ask;
+    useTodayStore.setState({ ids: [first.id] });
+    render(<TodayScreen />);
+    fireEvent.press(screen.getByText('Clear list'));
+    expect(ask).toHaveBeenCalled();
+    expect(useTodayStore.getState().ids).toEqual([]);
+    window.confirm = original;
+    os.restore();
   });
 });
 
