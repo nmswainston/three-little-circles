@@ -11,9 +11,11 @@
 --   * row-level security so the app can only INSERT a pending row and
 --     upload a photo. It cannot read, update, or delete anything.
 --   * a per-device rate limit of 5 submissions per hour
---   * public.confirmations  "Still there?" reports, tied to an anonymous
---     Supabase user the server issues (Authentication > Sign In / Providers >
---     Anonymous must be on), so a client cannot vote as many devices
+--   * public.confirmations  "Still there?" reports, tied to a Supabase user
+--     the server issues (Authentication > Sign In / Providers > Anonymous
+--     must be on), so a client cannot vote as many devices. That user is
+--     anonymous until the guest signs in to Sync with a new email address,
+--     after which the same id belongs to an account with an email address.
 
 create extension if not exists pgcrypto;
 
@@ -184,14 +186,18 @@ create policy "anon can upload submission photos"
 -- ---------------------------------------------------------------------------
 -- Still there? One row per tap on an entry: "seen" today, or "missing".
 --
--- The app signs in anonymously, then inserts. device_id is filled from the
--- session on the server and the policy refuses any other value, so a client
--- cannot vote under an id it chose. It can still mint new anonymous users,
--- so how far one actor can tilt a summary is bounded by the project's
--- anonymous sign-in rate limit and CAPTCHA (see supabase/README.md), not by
+-- The app signs in anonymously unless the phone already has a session, then
+-- inserts. A guest signed in to Sync inserts under their account's id.
+-- device_id is filled from the session on the server and the policy refuses
+-- any other value, so a client cannot vote under an id it chose. It can
+-- still mint new anonymous users, so how far one actor can tilt a summary is
+-- bounded by the project's anonymous sign-in rate limit (see
+-- supabase/README.md, which also says why CAPTCHA stays off for now), not by
 -- this schema. `npm run confirmations:pull` reads the last 90 days with the
 -- service role key, keeps one vote per device per entry (its latest), and
--- bakes the summary into src/data/confirmations.generated.ts.
+-- bakes the summary into src/data/confirmations.generated.ts. It deletes
+-- nothing: every row stays here until it is removed by hand or its account
+-- is deleted in the app.
 -- ---------------------------------------------------------------------------
 create table if not exists public.confirmations (
   id          uuid primary key default gen_random_uuid(),
@@ -240,9 +246,10 @@ create trigger confirmations_rate_limit
 
 alter table public.confirmations enable row level security;
 
--- Only a signed-in (anonymous) user may add a row, and only as itself. The
--- plain anon role gets nothing here. No select, update, or delete for anyone
--- but the service role.
+-- Only a signed-in user may add a row, and only as itself: an anonymous
+-- user, or an email account once the guest has signed in to Sync. The plain
+-- anon role gets nothing here. No select, update, or delete for anyone but
+-- the service role.
 drop policy if exists "anon can report a sighting" on public.confirmations;
 drop policy if exists "signed-in app can report a sighting" on public.confirmations;
 create policy "signed-in app can report a sighting"
