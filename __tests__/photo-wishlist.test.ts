@@ -129,7 +129,7 @@ describe('buildWishlist by park', () => {
     expect(a.lands[0].attractions.map((x) => x.name)).toEqual(['Alpha', 'Zed']);
   });
 
-  it('orders finds within an attraction by scene, then setting, then title', () => {
+  it('orders finds within an attraction by area, then scene, then title', () => {
     const list = run<Wishlist>(
       [
         entry('late', { sceneOrder: 5 }),
@@ -139,7 +139,19 @@ describe('buildWishlist by park', () => {
       ],
       'wishlist'
     );
-    expect(ids(list.parks[0].lands[0].attractions[0].entries)).toEqual(['early', 'late', 'queue-find', 'ride-find']);
+    expect(ids(list.parks[0].lands[0].attractions[0].entries)).toEqual(['queue-find', 'early', 'late', 'ride-find']);
+  });
+
+  it('goes by the named area before the scene number, as the app does', () => {
+    const list = run<Wishlist>(
+      [
+        entry('exit', { areaContext: 'Exit', sceneOrder: 1 }),
+        entry('ride', { areaContext: 'Ride', sceneOrder: 2 }),
+        entry('queue', { locationType: 'Queue', areaContext: 'Queue', sceneOrder: 3 }),
+      ],
+      'wishlist'
+    );
+    expect(ids(list.parks[0].lands[0].attractions[0].entries)).toEqual(['queue', 'ride', 'exit']);
   });
 });
 
