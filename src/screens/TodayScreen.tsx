@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +10,7 @@ import Sunburst from "../components/ui/Sunburst";
 import ProgressBar from "../components/ui/ProgressBar";
 import EmptyState from "../components/ui/EmptyState";
 import EntryRow from "../components/EntryRow";
+import { confirm } from "../lib/notify";
 import { describeTodaysList, todaysProgressLabel } from "../lib/todaysList";
 import { useFoundStore } from "../store/useFoundStore";
 import { useTodayStore } from "../store/useTodayStore";
@@ -38,10 +39,7 @@ export default function TodayScreen() {
   const progress = list.total === 0 ? 0 : list.found / list.total;
 
   const confirmClear = () =>
-    Alert.alert("Clear today's list?", "This removes every find from the list. Your found marks and progress stay.", [
-      { text: "Keep it", style: "cancel" },
-      { text: "Clear list", style: "destructive", onPress: clear },
-    ]);
+    confirm("Clear today's list?", "This removes every find from the list. Your found marks and progress stay.", clear, "Clear list");
 
   return (
     <View style={styles.screen}>
