@@ -118,6 +118,12 @@ describe('confirmCode', () => {
 });
 
 describe('signOut and deleteAccount', () => {
+  it('signs out this phone only, so other phones on the account stay signed in', async () => {
+    const result = await signOut();
+    expect(mockAuth.signOut.mock.calls).toEqual([[{ scope: 'local' }]]);
+    expect(result).toEqual({ ok: true });
+  });
+
   it('signing out clears the last synced time', async () => {
     useSyncStatusStore.setState({ lastSyncedAt: 5 });
     await signOut();
@@ -125,22 +131,41 @@ describe('signOut and deleteAccount', () => {
     expect(useSyncStatusStore.getState().lastSyncedAt).toBeUndefined();
   });
 
-  it('clears the local session when the server sign-out comes back with an error', async () => {
+  it('tries once more, still for this phone only, when the sign-out comes back with an error', async () => {
     useSyncStatusStore.setState({ lastSyncedAt: 5 });
     mockAuth.signOut
       .mockResolvedValueOnce({ error: { message: 'offline' } })
       .mockResolvedValueOnce({ error: null });
     const result = await signOut();
-    expect(mockAuth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+    expect(mockAuth.signOut.mock.calls).toEqual([[{ scope: 'local' }], [{ scope: 'local' }]]);
     expect(result).toEqual({ ok: true });
     expect(useSyncStatusStore.getState().lastSyncedAt).toBeUndefined();
   });
 
-  it('reports a failure, and stays signed in, when even the local sign-out fails', async () => {
+  it('tries once more, still for this phone only, when the sign-out throws', async () => {
+    useSyncStatusStore.setState({ lastSyncedAt: 5 });
+    mockAuth.signOut.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ error: null });
+    const result = await signOut();
+    expect(mockAuth.signOut.mock.calls).toEqual([[{ scope: 'local' }], [{ scope: 'local' }]]);
+    expect(result).toEqual({ ok: true });
+    expect(useSyncStatusStore.getState().lastSyncedAt).toBeUndefined();
+  });
+
+  it('reports a failure, and stays signed in, when the second try fails too', async () => {
     useSyncStatusStore.setState({ lastSyncedAt: 5 });
     mockAuth.signOut.mockResolvedValue({ error: { message: 'nope' } });
     const result = await signOut();
-    expect(result.ok).toBe(false);
+    expect(mockAuth.signOut.mock.calls).toEqual([[{ scope: 'local' }], [{ scope: 'local' }]]);
+    expect(result).toEqual({ ok: false, message: "Couldn't sign out. Try again." });
+    expect(useSyncStatusStore.getState().lastSyncedAt).toBe(5);
+  });
+
+  it('reports a failure, and stays signed in, when both tries throw', async () => {
+    useSyncStatusStore.setState({ lastSyncedAt: 5 });
+    mockAuth.signOut.mockRejectedValue(new Error('network'));
+    const result = await signOut();
+    expect(mockAuth.signOut).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ ok: false, message: "Couldn't sign out. Try again." });
     expect(useSyncStatusStore.getState().lastSyncedAt).toBe(5);
   });
 

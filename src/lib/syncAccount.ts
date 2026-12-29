@@ -6,8 +6,8 @@ import { useSyncStatusStore } from "../store/useSyncStatusStore";
 
 /**
  * The signed-in side of sync: email code sign-in, running a sync, signing out
- * and deleting the account. Every call returns a plain result with words a
- * guest can read, never a raw error.
+ * of this device and deleting the account. Every call returns a plain result
+ * with words a guest can read, never a raw error.
  *
  * One flow serves new and returning guests. The device already holds an
  * anonymous account (for "Still there?" reports), so a new email is linked to
@@ -166,26 +166,32 @@ export function syncNow(): Promise<SyncResult> {
 }
 
 /**
- * Signs out. Progress stays on this device; the synced copy stays on the server.
- * Supabase returns an error instead of throwing when it is offline, and then
- * keeps the session, so the local session is cleared explicitly. Only when
- * even that fails does this report a problem, so the screen never says
- * "signed out" while the device could still upload.
+ * Ends the session on this device only. Supabase's own default is "global",
+ * which signs the account out everywhere, so the scope is always named.
+ * True when the session is gone.
+ */
+async function endSessionHere(): Promise<boolean> {
+  try {
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signs out of this device only. Other devices signed in to the same account
+ * stay signed in and keep syncing. Progress stays on this device; the synced
+ * copy stays on the server.
+ *
+ * Offline, the first try comes back with an error even when the session was
+ * cleared from this device, so a second try checks. Only when that fails too
+ * does this report a problem, so the screen never says "signed out" while the
+ * device could still upload.
  */
 export async function signOut(): Promise<{ ok: true } | Failed> {
-  try {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      const local = await supabase.auth.signOut({ scope: "local" });
-      if (local.error) return { ok: false, message: "Couldn't sign out. Try again." };
-    }
-  } catch {
-    try {
-      const local = await supabase.auth.signOut({ scope: "local" });
-      if (local.error) return { ok: false, message: "Couldn't sign out. Try again." };
-    } catch {
-      return { ok: false, message: "Couldn't sign out. Try again." };
-    }
+  if (!(await endSessionHere()) && !(await endSessionHere())) {
+    return { ok: false, message: "Couldn't sign out. Try again." };
   }
   useSyncStatusStore.getState().setLastSyncedAt(undefined);
   return { ok: true };
