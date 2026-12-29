@@ -255,7 +255,7 @@ Overview questions:
 | Is all collected data encrypted in transit? | Yes (HTTPS to Supabase, and to Expo for the update check) |
 | Which account creation methods does the app support? | An email address and a one-time code. The optional Sync feature makes an account from an email address and a six digit code sent to it, with no password. The guide itself needs no account. Check the option label against the live form: "Username and other authentication" looks like the nearest fit, but that is a reading of the form, not something this repository shows |
 | Delete account URL | https://nmswainston.github.io/three-little-circles/delete-account.html. Check against the live form for where this field sits and what the page must say |
-| Can users request that their data be deleted? | Yes. In the app: Profile, gear, Settings, "Sync across devices", then "Delete my account and synced data". Without the app: the delete account page above. A suggestion or photo someone sent is not linked to an account, so it is removed on request by email, as the privacy policy says |
+| Can users request that their data be deleted? | Yes. In the app: Profile, gear, Settings, "Sync across devices", then "Delete my account and synced data". Without the app: the delete account page above. Deleting the account does not remove suggestions or photos someone sent. Those are removed on request by email, as the privacy policy says |
 
 Data types collected. For every one: collected, not shared, not processed
 ephemerally, and used for **App functionality**. On sharing: Supabase stores
