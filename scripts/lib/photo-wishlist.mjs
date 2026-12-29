@@ -20,6 +20,11 @@
 const DIFFICULTY_ORDER = ["Hard", "Medium", "Easy"];
 const LOCATION_ORDER = ["Outdoor", "Queue", "Pre-show", "Ride", "Indoor"];
 
+// The app's walk through an attraction (walkOrder in src/data/query.ts).
+// Scene numbers only count within one of these areas, so compare areas first.
+const AREA_ORDER = ["Entrance", "Lobby", "Queue", "Loading", "Dock", "Ride", "Post-show", "Exit", "Walkway", "Outdoor Display", "Shop"];
+const LOCATION_AREA = { Outdoor: "Entrance", Queue: "Queue", "Pre-show": "Lobby", Ride: "Ride", Indoor: "Lobby" };
+
 /** How ready a find is to be photographed. Lower is more ready. */
 export function readiness(entry) {
   if (entry.verification === "In-person" || entry.verification === "Photo") return 0;
@@ -68,6 +73,7 @@ function toRow(entry) {
     tip: text(entry.bestTip),
     access: text(entry.accessNotes),
     conditions: conditions(entry.viewing),
+    area: AREA_ORDER.indexOf(entry.areaContext ?? LOCATION_AREA[entry.locationType]),
     sceneOrder: entry.sceneOrder ?? Infinity,
   };
 }
@@ -78,6 +84,7 @@ function compareWalk(a, b, parkIndex, landIndex) {
     landIndex(a.parkId, a.landId, a.land) - landIndex(b.parkId, b.landId, b.land) ||
     a.land.localeCompare(b.land) ||
     a.attraction.localeCompare(b.attraction) ||
+    a.area - b.area ||
     (a.sceneOrder === b.sceneOrder ? 0 : a.sceneOrder < b.sceneOrder ? -1 : 1) ||
     LOCATION_ORDER.indexOf(a.locationType) - LOCATION_ORDER.indexOf(b.locationType) ||
     a.title.localeCompare(b.title)
