@@ -49,12 +49,21 @@ describe('sync.sql: the account cleanup function', () => {
 
   it('is closed to the app and open only to the service role', () => {
     expect(sql).toContain(`revoke execute on function ${name}(uuid) from public, anon, authenticated;`);
-    const grants = sql.match(/grant execute on function public\.purge_account_data\(uuid\) to [^;]+;/g) ?? [];
-    expect(grants).toEqual([`grant execute on function ${name}(uuid) to service_role;`]);
+    // Every grant in the file that could reach this function: one that names
+    // it, in any wording ("grant all on function ..." opens it as surely as
+    // "grant execute"), and one that covers every function in a schema at
+    // once. The single grant to the service role is the only one allowed.
+    const grants = sql
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement.startsWith('grant '))
+      .filter((statement) => /purge_account_data|all (functions|routines|procedures)/.test(statement));
+    const grant = `grant execute on function ${name}(uuid) to service_role`;
+    expect(grants).toEqual([grant]);
     // The revoke has to come after the function exists and before the grant.
     const revokeAt = sql.indexOf(`revoke execute on function ${name}(uuid)`);
     expect(revokeAt).toBeGreaterThan(end);
-    expect(sql.indexOf(grants[0] ?? 'missing')).toBeGreaterThan(revokeAt);
+    expect(sql.indexOf(`${grant};`)).toBeGreaterThan(revokeAt);
   });
 
   it('never deletes a photo: nothing in the file deletes from the storage schema', () => {
@@ -63,14 +72,41 @@ describe('sync.sql: the account cleanup function', () => {
     expect(sql).not.toMatch(/drop\s+table[^;]*storage\./);
   });
 
-  it('only clears the owner fields, and only for that user in the submission-photos bucket', () => {
+  it('clears both owner columns for that user, and only in the submission-photos bucket', () => {
     const updates = [...definition.matchAll(/update storage\.objects set (.*?) where (.*?);/g)];
-    expect(updates.length).toBeGreaterThan(0);
-    for (const [, set, where] of updates) {
-      expect(['owner = null, owner_id = null', 'owner_id = null']).toContain(set);
-      expect(where).toContain("bucket_id = 'submission-photos'");
-      expect(where).toContain(`owner_id = ${PURGE_ARGUMENT}::text`);
-    }
+    // Two statements, in this order: one for a project that still has the
+    // older "owner" column, and one for the day Supabase has removed it.
+    expect(updates).toHaveLength(2);
+    const [withOwner, withoutOwner] = updates.map(([statement, set, where]) => ({
+      at: definition.indexOf(statement),
+      set,
+      where,
+    }));
+
+    // The first is the one that matters today. "owner" is the column the old
+    // foreign key to auth.users sat on, so leaving the id in it is what made
+    // deleting the user fail. It has to be cleared as well as owner_id, and a
+    // row has to match on either column, or a photo that names the user in
+    // only one of them is missed.
+    expect(withOwner.set).toBe('owner = null, owner_id = null');
+    expect(withOwner.where).toContain("bucket_id = 'submission-photos'");
+    expect(withOwner.where).toContain(`(owner_id = ${PURGE_ARGUMENT}::text or owner = ${PURGE_ARGUMENT})`);
+
+    // The second must not name "owner" at all, or it fails once the column
+    // is gone, and every account deletion fails with it.
+    expect(withoutOwner.set).toBe('owner_id = null');
+    expect(withoutOwner.where).toContain("bucket_id = 'submission-photos'");
+    expect(withoutOwner.where).toContain(`owner_id = ${PURGE_ARGUMENT}::text`);
+    expect(withoutOwner.where).not.toMatch(/\bowner\b/);
+
+    // Which of the two runs is decided by looking for the column first.
+    const guardAt = definition.indexOf("attname = 'owner'");
+    const elseAt = definition.indexOf(' else ', withOwner.at);
+    expect(guardAt).toBeGreaterThan(-1);
+    expect(guardAt).toBeLessThan(withOwner.at);
+    expect(elseAt).toBeGreaterThan(withOwner.at);
+    expect(elseAt).toBeLessThan(withoutOwner.at);
+
     // No other statement in the function writes to the storage schema.
     expect(definition.match(/(insert into|update|delete from) storage\./g)).toHaveLength(updates.length);
   });

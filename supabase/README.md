@@ -329,8 +329,27 @@ logs: filter them to the Error level and read the `step` in the newest line.
 
 - `purge_account_data` with code `PGRST202`: the SQL function is missing.
   Run `sync.sql`.
-- `purge_account_data` with code `42501`: a permission is missing. Run
-  `sync.sql` again; the message names the table or function.
+- `purge_account_data` with code `42501`: the service role was refused, and
+  the message says where. What to do depends on what it names:
+  - "permission denied for function purge_account_data" or "permission
+    denied for table confirmations": run `sync.sql` again. It grants both.
+  - "permission denied for table objects", or a message that says to use the
+    Storage API: running `sync.sql` again changes nothing, because it grants
+    nothing on `storage.objects`. That table belongs to Supabase Storage, and
+    this means Storage no longer lets the service role clear the owner
+    columns the way the function does. Every in-app deletion fails until the
+    function in `sync.sql` is changed to suit. `npm run supabase:check` with
+    the service role key set runs the same statements and should show the
+    same message. This read-only query tells the two causes apart: `false`
+    means the service role's right to update the table has been taken away,
+    `true` means something newer in Storage is refusing the update.
+
+    ```sql
+    select has_table_privilege('service_role', 'storage.objects', 'update');
+    ```
+
+    For a request that cannot wait, try the by-hand steps below. The SQL
+    Editor runs as a different database role, which may still be allowed.
 - `delete_user`: Supabase Auth could not delete the user. For a database
   problem the line only says "Database error deleting user". The real error
   is under **Logs > Auth** at the same time.
@@ -338,6 +357,24 @@ logs: filter them to the Error level and read the `step` in the newest line.
   or higher, means Supabase Auth could not be reached, not that the token
   was bad.
 - `create_client`: the function could not build its Supabase client.
+
+Two results leave nothing at the Error level. Both point at the deploy, not
+the SQL, and the likely slip right after the update above is that the SQL
+was run and the deploy was not.
+
+- The app says "Account deleted", but in step 7 the photo still has its
+  owner columns filled, or in step 8 there is no "done" line: the old
+  version of the function is still deployed. It deleted the user without
+  releasing the photo first, and it wrote nothing to the logs. Run
+  `supabase functions deploy delete-account` again. The test account is
+  already gone, so clear what it left behind with
+  `select public.purge_account_data('<user id>');` and the id from step 4,
+  then repeat the test with a new account.
+- The app fails and the logs hold no line for it at all: the request most
+  likely never reached this version of the function. Check that
+  `delete-account` is listed under **Edge Functions**, then deploy it
+  again. The old version wrote nothing to the logs when it failed either, so
+  an old deploy and a missing one look the same from here.
 
 The lines never hold the sign-in token, the email address, or the user id,
 so match a line to a test by its time.
@@ -392,10 +429,17 @@ select id, is_anonymous, email_change_sent_at from auth.users
 where lower(email_change) = lower('<address>');
 ```
 
-For each id that comes back, run steps 3 and 4 with it. Deleting that
-anonymous user is what removes the address. It also removes the reports that
-phone sent under the anonymous id. If nothing comes back, the project holds
-no account and no pending sign-in for the address.
+Act only on rows where `is_anonymous` is true. For each of those, run steps 3
+and 4 with its id. Deleting that anonymous user is what removes the address.
+It also removes the reports that phone sent under the anonymous id. If
+nothing comes back, the project holds no account and no pending sign-in for
+the address.
+
+A row where `is_anonymous` is false is a different thing: a real account,
+signed in under another address, with a change to this address waiting to be
+confirmed. Do not run the steps on it. That would delete another person's
+account and synced progress on the word of someone who has not shown the
+account is theirs. Stop and look closer at how the row came about first.
 
 The same limit applies after a deletion made in the app: once an account is
 gone, nothing on the server says which photos it sent. A later request to
