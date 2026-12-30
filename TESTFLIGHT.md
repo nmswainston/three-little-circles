@@ -100,6 +100,17 @@ Review. Paste the review notes below when it asks.
   - Identifiers: the random install id sent with each suggestion (Device
     ID), and the anonymous session id the server issues for "Still there?"
     reports (User ID).
+  - Contact Info, Email Address: only if the person signs in to sync. It
+    creates the account and receives the sign-in code. Used for App
+    Functionality, linked to the user, not for tracking.
+  - User Content, Other User Content: synced finds, badges, and reports,
+    only for people who sign in. Same answers as the suggestions above.
+  - Progress stays "not collected" for anyone who does not sign in, but once
+    sync exists the answers above must be given, because the data does leave
+    the phone for those who opt in.
+  - Account deletion: Apple requires an in-app way to delete an account when
+    the app lets people create one. It is Settings, Sync, Delete my account.
+    Mention it in the review notes.
 
   Answer "linked to the user" for all three. A suggestion row holds the
   install id, the text, the photo path, and sometimes a real name together,
