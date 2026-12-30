@@ -131,7 +131,9 @@ also carries a confidence rating, so you know the difference between a sighting
 that is well established and one that is a lead.
 
 Tap Found to mark something off. Progress and badges are worked out from your
-finds and saved on your phone. There is no account and no sign-in.
+finds and saved on your phone. There is no account and no sign-in required.
+If you use more than one phone, Settings has an optional Sync that uses an
+email code, no password.
 
 This build covers 762 entries, 643 Hidden Mickeys and 119 other hidden
 details, across Magic Kingdom, EPCOT, Disney's Hollywood Studios, Disney's
@@ -180,6 +182,12 @@ on Profile. These are the parts I most want eyes on:
   Badges you cannot reach with the content that ships today are meant to stay
   hidden, so tell me if you see one that looks impossible.
 - Share progress, from Profile, from a park, or from a single entry.
+- Sync, under Settings. Enter your email, type the six digit code, and your
+  finds and badges follow you to your other phones. Try it on two: mark a find
+  on one, open the app on the other, and see whether it arrives. Take a mark
+  off and check that goes across too. Tell me if the code email is slow, lands
+  in spam, or the six digits are hard to enter. "Delete my account" in the
+  same screen should remove it, and your finds should stay on the phone.
 - Backup, under Settings. It exports your progress as a block of text. Send it to
   yourself, then import it back. An iPhone backup carries your progress as well
   from this build on, but this is still the way to move it by hand, or to an
@@ -224,6 +232,12 @@ have before they ask them.*
 
 No account or login is required. Every feature is available immediately on
 launch, with no demo credentials needed.
+
+There is one optional account feature, Sync (Settings, Sync across devices). It
+signs in with a six digit code emailed to any address, with no password, and
+nothing in the app depends on it. To try it, enter an email you can read and
+type the code. Account deletion is in the same screen (Delete my account and
+synced data), which removes the email and the synced copy.
 
 This is an independent, unofficial fan-made guide. It is not affiliated with,
 endorsed by, or sponsored by The Walt Disney Company or any other theme park
