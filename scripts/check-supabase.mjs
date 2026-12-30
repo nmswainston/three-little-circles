@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * Checks that the app can reach your Supabase project with the anon key and
- * that supabase/schema.sql has been applied. Sends no content. The one thing
- * it creates is a throwaway anonymous user, to prove anonymous sign-ins are
- * on for "Still there?" reports.
+ * that supabase/schema.sql and supabase/sync.sql have been applied. Sends no
+ * content. The one thing it creates is a throwaway anonymous user, to prove
+ * anonymous sign-ins are on for "Still there?" reports. It also calls the
+ * account cleanup function for an id that belongs to nobody, which changes
+ * nothing.
  *
  * Usage: node scripts/check-supabase.mjs   (or npm run supabase:check)
  */
@@ -127,6 +129,27 @@ if (submissionsOk) {
   }
 }
 
+// Before the delete-account function deletes a user it calls
+// public.purge_account_data, which sync.sql creates. Without it every in-app
+// account deletion fails. The plain anon key must be refused here: the
+// function is for the service role alone. The id below belongs to nobody, so
+// even on a project that left the function open, this call changes nothing.
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+{
+  const { error } = await anon.rpc("purge_account_data", { target_user: NOBODY });
+  const text = error ? `${error.code} ${error.message}` : "";
+  if (error && /PGRST202|schema cache/i.test(text)) {
+    bad("purge_account_data function not found. Run supabase/sync.sql again in the SQL Editor; account deletion fails without it.");
+  } else if (error && /permission denied for function/i.test(text)) {
+    ok("purge_account_data exists and refuses the anon key");
+  } else if (!error || /permission denied|42501/i.test(text)) {
+    // Either it ran, or it got as far as a table before being stopped.
+    bad("anon key CAN call purge_account_data. Run supabase/sync.sql again; it takes that right away.");
+  } else {
+    bad(`unexpected error from the purge_account_data function: ${error.message}`);
+  }
+}
+
 // "Still there?" reports sign in anonymously so each row is tied to a server-issued
 // id. A fresh client, so the checks above stayed on the plain anon role.
 {
@@ -152,8 +175,21 @@ if (serviceKey) {
   const { count, error: countError } = await service.from("submissions").select("id", { head: true, count: "exact" });
   if (countError) bad(`service role key could not read submissions: ${countError.message}`);
   else ok(`service role key works; ${count ?? 0} submission${count === 1 ? "" : "s"} in the table`);
+
+  // Run the account cleanup the way the delete-account function does, for the
+  // id that belongs to nobody. It matches no photo and no report, so nothing
+  // changes, but it shows the service role is allowed to run every statement
+  // in it. A failure here means in-app account deletion is failing too.
+  const { data: purged, error: purgeError } = await service.rpc("purge_account_data", { target_user: NOBODY });
+  if (purgeError) {
+    bad(`service role key could not run purge_account_data, so account deletion will fail: ${purgeError.message}`);
+  } else if (purged?.photos_released === 0 && purged?.reports_deleted === 0) {
+    ok("service role key can run purge_account_data (tried with an id that belongs to nobody; nothing changed)");
+  } else {
+    bad(`purge_account_data answered something unexpected: ${JSON.stringify(purged)}`);
+  }
 } else {
-  skip("SUPABASE_SERVICE_ROLE_KEY not set; bucket check needs it (only the import script uses this key)");
+  skip("SUPABASE_SERVICE_ROLE_KEY not set; the bucket check and the trial run of purge_account_data need it (only the import script uses this key)");
 }
 
 console.log(failed ? "\nSomething needs attention above." : "\nAll good. Restart npm start so the app picks up .env, then send a test suggestion from your phone.");
