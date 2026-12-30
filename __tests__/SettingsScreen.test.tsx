@@ -270,6 +270,10 @@ describe('SettingsScreen reset', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Reset found progress' }));
     expect(alert).toHaveBeenCalledTimes(1);
+    // A reset travels through Sync like any other unmark, so the dialog says so.
+    expect(alert.mock.calls[0][1]).toBe(
+      "Clear all your found marks? If you're signed in to Sync, this clears them on your other phones too. This cannot be undone."
+    );
     expect(useFoundStore.getState().found).toEqual({ [firstEntry.id]: 1 });
 
     const buttons = alert.mock.calls[0][2] as AlertButton[];

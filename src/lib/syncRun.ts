@@ -68,7 +68,12 @@ export async function runSync(deps: SyncDeps): Promise<SyncOutcome> {
 
       const doc = buildSyncDoc(merged, now());
       if (!syncDocFits(doc)) {
-        return { ok: false, reason: "too-big", message: "Your progress is too large to sync. Contact support." };
+        // Shown on the Sync screen. It names something the guest can do, not a contact the build may not have.
+        return {
+          ok: false,
+          reason: "too-big",
+          message: "Your progress is too large to sync. It is still saved on this phone, and Backup in Settings can move it to another phone.",
+        };
       }
       const result = row ? await transport.update(doc, row.updatedAt) : await transport.create(doc);
       if (result !== "conflict") {

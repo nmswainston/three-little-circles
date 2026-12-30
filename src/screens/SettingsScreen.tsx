@@ -75,8 +75,15 @@ export default function SettingsScreen() {
     else if (outcome === "unavailable") notify("Couldn't share", "Sharing isn't available here.");
   };
 
+  // A reset is an unmark of every find, and unmarks sync: a few seconds later
+  // the account has them, and each other signed-in phone picks them up.
   const handleReset = () => {
-    confirm("Reset progress", "Clear all your found marks? This cannot be undone.", clearAll, "Clear");
+    confirm(
+      "Reset progress",
+      "Clear all your found marks? If you're signed in to Sync, this clears them on your other phones too. This cannot be undone.",
+      clearAll,
+      "Clear"
+    );
   };
 
   // Only builds with an address get the section. If the mail app will not

@@ -31,9 +31,13 @@ import { spacing, radii, text } from "../theme/tokens";
 type Step = { name: "loading" } | { name: "email" } | { name: "code"; email: string; mode: CodeMode } | { name: "in"; account: Account };
 
 /**
- * Optional sync across devices. Sign in with an email code and finds and
- * badges follow the guest to every phone signed in the same way. The app
- * works the same without it, and the paste backup stays in Settings.
+ * Optional sync across devices. Sign in with an email code and finds,
+ * badges, and the record of "Still there?" reports follow the guest to every
+ * phone signed in the same way. The app works the same without it, and the
+ * paste backup stays in Settings.
+ *
+ * The wording here is a promise about what is kept in the account. Keep it in
+ * step with SyncData in src/lib/sync.ts and with the delete-account function.
  */
 export default function SyncScreen() {
   const navigation = useNavigation();
@@ -137,7 +141,7 @@ export default function SyncScreen() {
   const askDelete = () =>
     confirm(
       "Delete your account?",
-      "This removes your email and the copy of your finds and badges saved to your account. Other phones signed in keep their own progress, and this phone keeps its own too. This can't be undone.",
+      'This removes your account, your email address, the synced copy of your finds and badges, and the "Still there?" reports sent under your account. Finds and photos you suggested are not removed; the privacy policy says how to ask for that. This phone and your other phones keep the finds and badges already on them. This can\'t be undone.',
       async () => {
         setBusy(true);
         const result = await deleteAccount();
@@ -165,6 +169,14 @@ export default function SyncScreen() {
       </Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
     </View>
+  );
+
+  // Shown on the email step and the signed-in step. The delete dialog points
+  // the guest to the policy, so it has to be reachable from where that opens.
+  const privacyLink = (
+    <Text style={styles.link} onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})} accessibilityRole="link">
+      Privacy policy
+    </Text>
   );
 
   const errorLine = error ? (
@@ -216,11 +228,10 @@ export default function SyncScreen() {
         >
           <Text style={styles.primaryButtonText}>{busy ? "Sending…" : "Send code"}</Text>
         </Pressable>
+        <Text style={styles.help}>We email you a {CODE_LENGTH} digit code. No password. The same step signs you in again later or on a new phone.</Text>
         <Text style={styles.help}>
-          We email you a {CODE_LENGTH} digit code. No password. The same step signs you in again later or on a new phone. Only your email and your finds and badges are saved.{" "}
-          <Text style={styles.link} onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})} accessibilityRole="link">
-            Privacy policy
-          </Text>
+          Sync saves your email address and a copy of your finds, badges, and "Still there?" reports to your account online, including reports this phone has already
+          sent. The first sync combines what is on this phone with what is in your account. Signing out later does not undo that. {privacyLink}
         </Text>
       </View>
     );
@@ -303,7 +314,10 @@ export default function SyncScreen() {
           <Ionicons name="sync-outline" size={18} color={t.colors.onInk} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={styles.primaryButtonText}>Sync now</Text>
         </Pressable>
-        <Text style={styles.help}>Syncing happens by itself when you open the app and after you mark a find. Finds you mark, and marks you take off, show up on your other phones. Badges you earn are kept.</Text>
+        <Text style={styles.help}>
+          Syncing happens by itself when you open the app or come back to it, and a few seconds after you mark a find or send a "Still there?" report. Finds you mark,
+          and marks you take off, show up on your other phones. Badges you earn are kept, and so is a record of your reports. {privacyLink}
+        </Text>
         <Pressable onPress={askSignOut} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
           <Text style={styles.secondaryButtonText}>Sign out</Text>
         </Pressable>

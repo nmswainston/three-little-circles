@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import SyncScreen from '../src/screens/SyncScreen';
 
 const mockGoBack = jest.fn();
@@ -88,11 +88,52 @@ describe('SyncScreen', () => {
     expect(screen.queryByText(/That code didn't work/)).toBeNull();
   });
 
+  // This is the one thing a guest reads before typing an email address, so it
+  // has to name everything the account keeps (SyncData in src/lib/sync.ts).
+  // That includes reports sent before signing in: the phone's record of them
+  // goes into the synced copy, and with a new email the server keeps the same
+  // id, so the rows it already holds sit under the account too.
+  it('says what is saved to the account before asking for an email', async () => {
+    mockGetAccount.mockResolvedValue(null);
+    render(<SyncScreen />);
+    const saved = await screen.findByText(
+      /Sync saves your email address and a copy of your finds, badges, and "Still there\?" reports to your account online, including reports this phone has already sent\./
+    );
+    expect(saved).toBeTruthy();
+    expect(screen.queryByText(/Only your email/)).toBeNull();
+    expect(within(saved).getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
+  });
+
+  it('says the first sync combines this phone with the account, and that signing out does not undo it', async () => {
+    mockGetAccount.mockResolvedValue(null);
+    render(<SyncScreen />);
+    expect(
+      await screen.findByText(/The first sync combines what is on this phone with what is in your account\. Signing out later does not undo that\./)
+    ).toBeTruthy();
+  });
+
   it('says plainly that marks taken off sync too', async () => {
     mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
     render(<SyncScreen />);
     expect(await screen.findByText(/marks you take off, show up on your other phones/)).toBeTruthy();
     expect(screen.queryByText(/never removed/)).toBeNull();
+  });
+
+  it('tells a signed-in guest that reports sync too, and when syncing runs', async () => {
+    mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
+    render(<SyncScreen />);
+    expect(await screen.findByText(/when you open the app or come back to it/)).toBeTruthy();
+    expect(screen.getByText(/after you mark a find or send a "Still there\?" report/)).toBeTruthy();
+    expect(screen.getByText(/Badges you earn are kept, and so is a record of your reports\./)).toBeTruthy();
+  });
+
+  // The delete dialog sends the guest to the privacy policy, and it only opens
+  // from the signed-in step, so the link has to be on that step as well.
+  it('keeps the privacy policy within reach of a signed-in guest', async () => {
+    mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
+    render(<SyncScreen />);
+    await screen.findByText('a@b.co');
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
   });
 
   it('shows the account, syncs on demand, and confirms before signing out or deleting', async () => {
@@ -110,6 +151,23 @@ describe('SyncScreen', () => {
     fireEvent.press(screen.getByText('Delete my account and synced data'));
     expect(mockConfirm).toHaveBeenLastCalledWith('Delete your account?', expect.any(String), expect.any(Function), 'Delete');
     expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  // The delete-account function removes the user, the synced copy, and the
+  // report rows under that user's id. It never touches suggestions or a phone.
+  it('says what deleting the account removes and what it leaves', async () => {
+    mockGetAccount.mockResolvedValue({ email: 'a@b.co', userId: 'u1' });
+    render(<SyncScreen />);
+    await screen.findByText('a@b.co');
+    fireEvent.press(screen.getByText('Delete my account and synced data'));
+    const body = mockConfirm.mock.calls[0][1] as string;
+
+    expect(body).toContain('This removes your account, your email address, the synced copy of your finds and badges');
+    expect(body).toContain('the "Still there?" reports sent under your account');
+    expect(body).toContain('Finds and photos you suggested are not removed');
+    expect(body).toContain('the privacy policy says how to ask for that');
+    expect(body).toContain('This phone and your other phones keep the finds and badges already on them');
+    expect(body).toContain("This can't be undone.");
   });
 
   it('returns to the email step after a confirmed delete', async () => {
