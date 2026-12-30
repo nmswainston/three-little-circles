@@ -77,8 +77,11 @@ export default {
         // Finds, badges, and settings are saved with AsyncStorage, which
         // keeps its files out of iCloud and computer backups unless this key
         // is here and false. Without it, a guest who restores or upgrades
-        // their iPhone starts again from nothing. The backup belongs to the
-        // guest, and nothing more is sent to us.
+        // their iPhone starts again from nothing. The same storage holds
+        // unsent suggestion drafts and the Supabase sign-in session, which
+        // for a guest signed in to Sync carries their email address and
+        // sign-in tokens, so those ride in the backup too. The backup
+        // belongs to the guest and is never sent to us.
         RCTAsyncStorageExcludeFromBackup: false,
       },
     },
