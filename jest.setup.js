@@ -50,7 +50,7 @@ jest.mock('react-native-maps', () => {
       accessibilityLabel: props.accessibilityLabel ?? props.title,
       title: props.title,
       description: props.description,
-      pinColor: props.pinColor,
+      image: props.image,
       coordinate: props.coordinate,
       onCalloutPress: props.onCalloutPress,
     });
