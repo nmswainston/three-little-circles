@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy | Three Little Circles</title>
 <meta name="description" content="How the Three Little Circles app handles your data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #FFF4DC;
@@ -32,7 +29,8 @@
     padding: 48px 16px 96px;
     background: var(--bg);
     color: var(--text);
-    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+    /* System fonts only, so opening this page asks no other site for anything. */
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 17px;
     line-height: 1.65;
   }
@@ -44,9 +42,9 @@
     padding: 32px 28px;
   }
   h1, h2 {
-    font-family: "Lilita One", Nunito, sans-serif;
-    font-weight: 400;
-    letter-spacing: 0.3px;
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.2px;
     line-height: 1.2;
   }
   h1 { font-size: 34px; margin: 0 0 6px; }
@@ -90,51 +88,65 @@
   <div class="rule"></div>
 
   <div class="card">
-    <p class="lede">Three Little Circles is a field guide for spotting hidden details in theme parks. It works without an account, and almost everything it knows about you is kept on your phone. If you choose to turn on sync across devices, your email address and your finds and badges are saved to your account.</p>
+    <p class="lede">Three Little Circles is a field guide for spotting hidden details in theme parks. It works without an account, and unless you turn on Sync, your finds and badges stay on your phone. Sync is optional. If you sign in to it, your email address and a copy of your progress are saved to an account so they can follow you to another phone.</p>
 
     <p class="note">This is an independent fan project. It is not affiliated with, endorsed by, or sponsored by any theme park company.</p>
 
     <h2>The short version</h2>
     <ul>
       <li>No account, no sign-in, and no email address are required to use the app.</li>
-      <li>Your progress, badges, and settings are stored on your device. They are sent to us only if you turn on sync across devices, and then only your finds, badges, and "Still there?" reports, not your settings. If you back up your phone, your own backup can include them.</li>
-      <li>Your location is used on your phone to place you on the map. It is never sent anywhere.</li>
-      <li>Apart from a routine check for guide updates and a check for whether you own the one-time unlock, the app sends nothing from your device unless you choose to buy the unlock, submit a sighting, report whether a find is still there, or sign in to sync.</li>
-      <li>Purchases are made through the App Store or Google Play. The app never sees your name, email, or payment details.</li>
-      <li>There is no advertising, no analytics, and no third-party tracking of any kind.</li>
+      <li>Sync across devices is optional, and it is off until you sign in. It is the only part of the app that asks for an email address. It saves your email address and a copy of your finds, your badges, and your own "Still there?" reports to an account. You can delete that account at any time, in the app or by asking us by email.</li>
+      <li>Unless you turn on Sync, your finds and badges are stored on your device and are not sent to us. Your settings stay on your device either way. If you back up your phone, your own backup can include all of them.</li>
+      <li>Your location is used on your phone to place you on the map and to show finds near you. The app never sends it to us.</li>
+      <li>By itself, the app checks for guide updates when it opens and loads the map background when you open the Map. In versions that offer the one-time unlock, it also checks whether you own it. Everything else is sent only because you chose to turn on Sync, suggest a sighting, send a photo, report whether a find is still there, or buy the unlock. After you have sent a report or started signing in to Sync, the app keeps that connection to the server going by itself, and with Sync on it keeps your saved copy up to date. The full list is under <a href="#leaves">What leaves your phone</a>.</li>
+      <li>In versions that offer the one-time unlock, purchases are made through the App Store or Google Play. A purchase never gives the app your name, email address, or payment details.</li>
+      <li>The app has no advertising, no analytics, and no third-party tracking of any kind.</li>
     </ul>
 
     <h2>What is kept on your device</h2>
     <p>The app saves the following in its own private storage, which is removed when you delete the app:</p>
     <ul>
-      <li>Which finds you have marked as found, and when.</li>
-      <li>Which badges you have earned.</li>
-      <li>Your appearance and map preferences.</li>
-      <li>Which entries you have reported on.</li>
-      <li>A suggestion you have started but not sent, including a credit name if you typed one, so it is not lost if the send fails. The photo is not saved with it. It is cleared when the send succeeds or you discard it, and ignored after 30 days.</li>
-      <li>A random identifier generated on first launch. It is not your device serial number, advertising identifier, or any other hardware identifier, and it is not linked to you.</li>
+      <li>Which finds you have marked as found, and when. A find you later unmark is remembered as unmarked, with the time.</li>
+      <li>Which badges you have earned, when, and which ones you have looked at.</li>
+      <li>Your settings, such as appearance, map style, and how hints are shown.</li>
+      <li>Today's list, if you have picked finds to look for on a visit.</li>
+      <li>Which entries you have reported on, your answer, and when.</li>
+      <li>A suggestion you have started typing but not sent, including a name for credit if you typed one. The photo is not kept.</li>
+      <li>The last find you opened, so the Parks tab can offer to pick up where you left off.</li>
+      <li>Once you have sent a "Still there?" report or started signing in to Sync, a sign-in session from the server that keeps the phone connected to it. The session is anonymous until you sign in to Sync. After that it includes your email address, and the app also keeps the time of the last sync.</li>
+      <li>In versions that offer the one-time unlock, a note that you own it.</li>
+      <li>A random identifier generated on first launch. It is not your device serial number, advertising identifier, or any other hardware identifier. The app does not attach your name or email address to it, with two exceptions. If you ask for credit on a suggestion, the name you typed is stored beside it. And if you send a photo while your phone holds the session described above, the service that stores the photo records it under the same identifier as your "Still there?" reports. If you are signed in to Sync, that identifier is your account.</li>
     </ul>
     <p>You can clear your found progress at any time in Settings, which opens from the gear on the Profile tab. If you export a progress backup, that text is produced on your device and goes wherever you choose to send it. The app does not upload it.</p>
-    <p>If you back up your phone, with iCloud or a computer on an iPhone, or with Google's backup on Android, that backup can include what the app has saved, including everything listed above. That is how your progress can come back when you restore your phone or set up a new one. The backup is made by your phone, kept under your own Apple or Google account, and switched on or off in your phone's settings. The app does not send it to us, and we cannot see it.</p>
+    <p>If you back up your phone, with iCloud or a computer on an iPhone, or with Google's backup on Android, that backup can include what the app has saved, including everything listed above. That is how your progress can come back when you restore your phone or set up a new one. Because the list includes the Sync sign-in, a restored phone may come back still signed in. The backup is made by your phone, kept under your own Apple or Google account, and switched on or off in your phone's settings. The app does not send it to us, and we cannot see it.</p>
 
-    <h2>Optional sync across devices</h2>
-    <p>If you want your finds on more than one phone, Settings has a Sync option. It is off until you sign in, and the app works the same without it. To sign in you enter your email address, and we send you a six digit code to type back. There is no password.</p>
-    <p>Once you are signed in, the app saves a copy of the following to your account, and keeps it up to date from each phone you sign in on:</p>
+    <h2 id="leaves">What leaves your phone</h2>
+    <p>The app sends these by itself, without a tap from you:</p>
     <ul>
-      <li>Your email address.</li>
-      <li>Which finds you have marked as found, and when you marked them or took the mark off.</li>
-      <li>Which badges you have earned, and when.</li>
-      <li>Which entries you have reported on with "Still there?".</li>
+      <li>A check for guide updates each time the app opens. It goes to Expo. See Guide updates below.</li>
+      <li>The map background, when you open the Map. It is loaded from Apple on an iPhone or from Google on Android. See The map below.</li>
+      <li>Once your phone has sent a "Still there?" report or started signing in to Sync, the app keeps that session going while it is open. From time to time that means a short request to Supabase, the service that stores reports and accounts. It carries the session and nothing else.</li>
+      <li>If you are signed in to Sync, the app reads your saved copy when it opens and when you come back to it, and updates it a few seconds after your progress changes. See Sync across devices below.</li>
+      <li>In versions that offer the one-time unlock, a check for whether you own it, each time the app opens. It goes to RevenueCat. See Buying the one-time unlock below.</li>
     </ul>
-    <p>Your settings, your intro progress, and your location are not synced. When two phones disagree, the app combines them, so a find marked on either phone stays marked unless you took it off later.</p>
-    <p>The code email is sent for us by Resend, an email delivery service, which sees your email address and the message it delivers. Your account and synced copy are stored with Supabase, in a table that only your own signed in account can read or change. The maintainer does not read synced progress.</p>
-    <p>You can sign out in Settings, which stops syncing and keeps the finds on that phone. You can delete your account there too. Deleting removes your email address and your synced copy from our servers. It does not erase the finds saved on your phones, and it cannot be undone. If you stop using the app without deleting your account, the synced copy stays until you delete it or ask us to.</p>
+    <p>The app sends these only when you choose to:</p>
+    <ul>
+      <li>Your email address and the code you type, when you sign in to Sync.</li>
+      <li>A sighting you suggest, or a photo you send of a find already in the guide.</li>
+      <li>A report on whether a find is still there.</li>
+      <li>A purchase or a restore, in versions that offer the one-time unlock.</li>
+    </ul>
+    <p>A few buttons hand something to another app on your phone, which takes over from there: sharing a find or your progress, exporting a backup, Get directions, the Send feedback button that some versions show in Settings, and the link to this policy. Get directions passes the position of the find, not yours.</p>
 
     <h2>Location</h2>
-    <p>The app asks for location access only when you tap the locate button on the map. It uses your position while the app is open, to show where you are standing and to pick the nearest park. Your coordinates are used on your phone and are never transmitted to us or to anyone else. The app does not track your location in the background. You can deny or revoke this permission in your device settings, and every other part of the app keeps working.</p>
+    <p>The app asks for location access only when you tap for it: the locate button on the map, or "Find what's near you" on the Parks tab. Once you have allowed it, the app reads your position while it is open, including each time you come back to it. It uses your position to show where you are standing, to pick the nearest park, and to show the finds near you on the Parks tab. Your coordinates are used on your phone, and the app never sends them to us. The app does not track your location in the background. You can deny or revoke this permission in your device settings, and every other part of the app keeps working.</p>
+
+    <h2>The map</h2>
+    <p>The Map tab draws its background with Apple Maps on an iPhone and Google Maps on Android. To load it, your phone asks Apple or Google for the part of the map that is on screen. After you use the locate button, that is the area around you, and the dot that shows where you are is drawn by their map software on your phone. As with any connection, Apple or Google sees your IP address. The app does not pass them your email address, your account, or your progress. Apple and Google handle those requests under their own privacy policies.</p>
 
     <h2>Photos and camera</h2>
-    <p>The app asks for photo library or camera access only when you choose to attach a picture to a sighting you are suggesting. It does not browse, scan, or read your photo library at any other time.</p>
+    <p>The app asks for photo library or camera access only when you choose to attach a picture, either to a sighting you are suggesting or to a find already in the guide. It does not browse, scan, or read your photo library at any other time.</p>
+    <p>Before sending, the app makes a compressed copy of the picture, shrinking it if it is large, and sends that. If making the copy fails, the original file is sent instead. An original photo can hold details your camera saved inside it, such as where and when it was taken.</p>
 
     <h2>When you suggest a sighting</h2>
     <p>If you submit a suggested find, the app sends the following to a private review queue so that a person can check it:</p>
@@ -145,16 +157,38 @@
       <li>A name for credit, only if you typed one and ticked the box asking to be credited.</li>
       <li>The random identifier described above, the app version, and whether you are on iOS or Android. These group submissions from the same install and limit spam.</li>
     </ul>
-    <p>A sighting never includes your email address, phone number, contacts, or real identity. (Your email address is collected only if you sign in to sync, and it is kept apart from anything you submit.) Nothing you submit appears in the app until it has been reviewed and published as content.</p>
+    <p>You can also send a photo of a find that is already in the guide, from "Got a photo of this one?" on that find. That sends the photo, which find it is for, a note if you typed one, a name for credit under the same rule, and the same identifier, app version, and platform.</p>
+    <p>The app never adds your email address, phone number, or contacts to a submission, and it sends a name only if you asked to be credited. Nothing you submit appears in the app until it has been reviewed and published as content.</p>
+    <p>One thing to know about photos. A phone gets a session from the server when it sends a "Still there?" report or starts signing in to Sync, and keeps it until you sign out or delete the account. A photo you send while the phone holds that session is recorded by Supabase, the service that stores it, under the session's identifier. That is the same identifier your reports carry. If you are signed in to Sync, that identifier is your account. If you sign in later with a new email address, it becomes your account. So a photo, and the suggestion it came with, can be traced to your account even though the app does not put your email address on them.</p>
+
+    <h2 id="sync">Sync across devices (optional)</h2>
+    <p>Sync is off until you sign in, and the app works the same without it. If you never open Sync and ask for a code, nothing in this section applies to you. To turn it on, open the Profile tab, tap the gear to open Settings, and choose Sync across devices. You sign in with your email address and a six digit code that is emailed to you. There is no password.</p>
+    <p>Sync has one purpose: to let your finds and badges follow you to another phone. When you use it, the following is saved to your account:</p>
+    <ul>
+      <li>Your email address. It is sent when you tap Send code, so the code can reach you, and it is how you sign in again later.</li>
+      <li>Your finds, with the time each one was marked or unmarked. A find you later unmark, or clear with a reset, is kept as an unmarked record so the change can reach your other phones.</li>
+      <li>Your badges: which ones you have earned, when, and which ones you have looked at.</li>
+      <li>A record of your own "Still there?" reports: which find, whether you saw it or could not find it, and when.</li>
+    </ul>
+    <p>Your settings, Today's list, your location, your photos, and anything you type in a suggestion are not part of the saved copy.</p>
+    <p>Once you are signed in, sync runs by itself: when the app opens, when you come back to it, and a few seconds after your progress changes. The first sync merges both ways. What is on the phone goes into your account, and the copy in your account comes onto the phone. Keep that in mind before signing in on a phone that is not yours.</p>
+    <p>Your account and the saved copy are stored with Supabase, the same service that receives suggestions and "Still there?" reports. The email that carries your code is sent through an email delivery service connected to Supabase, which is given your email address so it can deliver the message. The app uses your email address only to sign you in and to send those codes.</p>
+    <p>Your account and its saved copy are kept until you delete the account. Nothing removes them automatically.</p>
+    <p>To sign out, open the Sync screen and tap Sign out. That signs out this phone only, and your other phones stay signed in. The phone keeps its finds and badges, and your account and its saved copy stay as they are.</p>
+    <p>To delete the account, open the Sync screen on a phone that is signed in, tap "Delete my account and synced data", and confirm. That removes the account, your email address, the saved copy, and the "Still there?" reports sent under the account. It does not remove what is already on your phones. It does not remove suggestions and photos you sent either: ask by email to have those removed. Nor does it remove reports a phone sent while it was not part of the account. If you no longer have the app, or the app says it could not delete the account, you can ask by email instead. Both routes are set out on the <a href="delete-account.html">Delete your account</a> page.</p>
+    <p>If you typed your email address but never entered the code, you are not signed in, so the app has nothing it can delete for you. Email the address below from that address and we will remove anything saved under it.</p>
 
     <h2>When you report whether a find is still there</h2>
-    <p>Reporting that a find is still visible, or has gone, sends only the entry you are reporting on and your answer. It is tied to an anonymous session identifier issued by the server so that one install counts as one report. It carries no personal information.</p>
+    <p>Reporting that a find is still visible, or has gone, sends the entry you are reporting on, your answer, the app version, and whether you are on iOS or Android. The server adds the time, and ties the report to an identifier it issued to your phone so that one install counts as one report.</p>
+    <p>That identifier starts out with no name or email address on it. Two things can connect it to you before you ever sign in. A photo you send from the same phone is recorded under the same identifier, and the suggestion it came with may carry a name you typed for credit. And a new email address you type on the Sync screen is held with it from the moment you tap Send code, even if you never enter the code. If you sign in to Sync with a new email address, your phone keeps the same identifier. From then on, the reports it has already sent, and the ones it sends later, sit under the account that has your email address. If you sign in to an account that already exists, later reports from that phone go under that account, and its earlier ones stay under the old anonymous identifier.</p>
+    <p>Other guests never see individual reports. The app shows only a summary for each find, such as how recently it was seen.</p>
 
     <h2>Guide updates</h2>
     <p>When the app opens, it asks Expo, the company whose update service delivers new finds and fixes without a store update, whether a newer version of the guide is available, and downloads it if so. The request carries the app's version and platform, the release channel, and a random identifier the update service creates for the install so updates can be rolled out gradually. It carries none of your progress, location, or other personal information. As with any connection, the service sees your IP address.</p>
 
     <h2>Buying the one-time unlock</h2>
-    <p>Magic Kingdom and Disneyland Park are free. The other parks open with a single purchase made through the App Store or Google Play. Apple or Google takes the payment and handles your payment details under their own privacy policies. The app never sees your name, email address, card, or billing address.</p>
+    <p>This section applies only to versions of the app that offer the one-time unlock. A version that does not offer it has every park open, shows no Purchases section in Settings, and does not contact RevenueCat.</p>
+    <p>In versions that offer the one-time unlock, Magic Kingdom and Disneyland Park are free. The other parks open with a single purchase made through the App Store or Google Play. Apple or Google takes the payment and handles your payment details under their own privacy policies. A purchase never gives the app your name, email address, card, or billing address.</p>
     <p>The app uses RevenueCat, a purchase management service, to confirm the purchase and to restore it on a new install. When the app opens, and when you buy or restore, it sends RevenueCat:</p>
     <ul>
       <li>An anonymous purchase identifier that RevenueCat creates for the install. It is not linked to your name, your email address, or the random identifier described above.</li>
@@ -164,29 +198,39 @@
     <p>RevenueCat uses this only to tell the app whether the unlock is yours. It is not used for advertising or tracking. The app also keeps a note on your device that you own the unlock, so the parks stay open when you are offline.</p>
 
     <h2>Where that data is held</h2>
-    <p>Submissions and reports are stored with Supabase, a hosted database and file storage provider, in a private queue that only the maintainer can read. Synced progress is stored in the same service, in a separate table protected so that each account can reach only its own copy. They are used solely to review and improve the guide. They are never sold, rented, or shared for advertising, and they are not used to build a profile of you. Purchase records are held by RevenueCat and by Apple or Google, under the same limits. Sign-in code emails pass through Resend.</p>
+    <p>Submissions and reports are stored with Supabase, a hosted database, sign-in, and file storage provider, in a private queue that only the maintainer can read. If you use Sync, Supabase also holds your account, with your email address, and the saved copy of your progress. Only a phone signed in to your account, and the maintainer, can read that copy. Sign-in codes are emailed through an email delivery service connected to Supabase, which receives your email address in order to deliver the code. As with any connection, Supabase sees your IP address.</p>
+    <p>All of this is used only to run Sync and to review and improve the guide. It is never sold, rented, or shared for advertising, and it is not used to build a profile of you.</p>
+    <p>Guide updates come from Expo, and the map background comes from Apple or Google, as described above. In versions that offer the one-time unlock, purchase records are held by RevenueCat and by Apple or Google, under the same limits.</p>
 
     <h2>How long it is kept</h2>
-    <p>A submission is kept while it is under review. If it is published, the field note that results from it becomes part of the content of the app. If it is rejected, it and any attached photo are deleted. Reports on whether finds are still there are kept in aggregate to judge how reliable an entry is. The record of a purchase is kept so it can be restored on a new install, and you can ask by email for it to be deleted. Synced progress and your email address are kept until you delete your account in Settings.</p>
+    <ul>
+      <li>Suggestions and photos. A submission is kept while it is under review. If it is published, the field note that results from it becomes part of the content of the app. Nothing deletes a submission or its photo automatically, whether it was used or not, so it can stay in the private queue until you ask for it to be removed.</li>
+      <li>"Still there?" reports. Each report is kept as its own record, with the identifier it was sent under. Nothing deletes old reports automatically. Reports sent under a Sync account are removed when that account is deleted. A report that is not under a Sync account sits under an anonymous identifier, so in most cases we cannot tell which reports are yours. If you ask by email, we will remove any we can identify.</li>
+      <li>Sync. Your email address and the saved copy of your progress are kept until you delete your account.</li>
+      <li>Purchases. In versions that offer the one-time unlock, the record of a purchase is kept so it can be restored on a new install, and you can ask by email for it to be deleted.</li>
+    </ul>
 
     <h2>Children</h2>
-    <p>The app is not directed at children under 13 and does not knowingly collect personal information from them. Because it requires no account and asks for no personal details, there is normally nothing to collect. Sync asks for an email address, so it is meant for people old enough to have their own.</p>
+    <p>The app is not directed at children under 13 and does not knowingly collect personal information from them. It works without an account. The only personal details it ever asks for are optional: an email address if you choose to turn on Sync, and a name if you ask to be credited for a suggestion. If you believe a child under 13 has signed in or sent us something, email the address below and we will delete it.</p>
 
-    <h2>Your choices</h2>
+    <h2 id="choices">Your choices</h2>
     <ul>
-      <li>Reset your found progress in Settings, which opens from the gear on the Profile tab.</li>
+      <li>Reset your found progress in Settings, which opens from the gear on the Profile tab. If you use Sync, the reset reaches your other phones too, and the saved copy keeps a record that those finds were unmarked until you delete the account.</li>
       <li>Revoke location, photo, or camera access in your device settings at any time.</li>
-      <li>Sign out of sync, or delete your account and its synced copy, in Settings.</li>
-      <li>Use Restore purchases in Settings to bring back the unlock after reinstalling or on a new phone.</li>
-      <li>Delete the app to remove everything stored on your device. A phone backup you made earlier may still hold a copy, which you manage in your phone's backup settings.</li>
-      <li>Email the address below to ask that a sighting you submitted be removed.</li>
+      <li>Sign out of Sync on the Sync screen. It signs out that phone only, and it deletes nothing.</li>
+      <li>Delete your Sync account in the app. Open the Profile tab, tap the gear to open Settings, choose Sync across devices, and tap "Delete my account and synced data". This removes your email address, the saved copy of your progress, and the reports sent under your account. Progress already on your phones stays on them.</li>
+      <li>No longer have the app, or the app could not delete the account? Email the address below from the address you signed in with, and ask for your account and synced data to be deleted. The <a href="delete-account.html">Delete your account</a> page explains what is removed and what is not.</li>
+      <li>Use Restore purchases in Settings to bring back the unlock after reinstalling or on a new phone, in versions that offer the one-time unlock.</li>
+      <li>Delete the app to remove everything stored on your device. This does not delete a Sync account, so delete the account first, or email us afterward. A phone backup you made earlier may still hold a copy, which you manage in your phone's backup settings.</li>
+      <li>Email the address below to ask that a sighting or photo you submitted be removed. Tell us the park, the title, and roughly when you sent it, so we can find it.</li>
     </ul>
 
     <h2>Changes</h2>
     <p>If this policy changes in a way that affects what is collected, the date at the top of this page will be updated. Material changes will also be noted in the release notes of the app.</p>
 
     <h2>Contact</h2>
-    <p>Questions about this policy, or requests to remove something you submitted, can go to <a href="mailto:nmswainston@gmail.com">nmswainston@gmail.com</a>.</p>
+    <p>Questions about this policy, requests to delete your Sync account and its synced data, and requests to remove something you submitted can go to <a href="mailto:contact@consolelogic.net">contact@consolelogic.net</a>.</p>
+    <p>If you email us, we see your email address and whatever you write. We use them only to answer you and to act on what you asked. The Send feedback button, in versions that show it, opens your own mail app with the app version and your phone's system version already filled in. You can read or remove that line before you send.</p>
   </div>
 </main>
 <footer>

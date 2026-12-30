@@ -163,6 +163,16 @@ export default function SettingsScreen() {
             </Section>
           )}
 
+          <Section title="Sync">
+            <InfoCard body="Optional. Sign in with an email code to keep your finds and badges on every phone you use.">
+              <PillButton
+                label="Sync across devices"
+                icon="sync-outline"
+                onPress={() => navigation.navigate("SyncAccount")}
+              />
+            </InfoCard>
+          </Section>
+
           <Section title="Backup">
             <InfoCard body="Moving to a new phone? Export makes a message to send yourself. Import reads it back, and shows what's in it before anything changes.">
               <View style={styles.backupRow}>

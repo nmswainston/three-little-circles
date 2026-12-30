@@ -75,6 +75,7 @@ describe('SettingsScreen layout', () => {
       'Hunting',
       'Purchases',
       'Unlock every park',
+      'Sync',
       'Backup',
       'Feedback',
       'About',
@@ -85,7 +86,7 @@ describe('SettingsScreen layout', () => {
 
   it('shows the sections every build has when nothing optional is set up', () => {
     render(<SettingsScreen />);
-    expect(headings()).toEqual(['Settings', 'Appearance', 'Hunting', 'Backup', 'About']);
+    expect(headings()).toEqual(['Settings', 'Appearance', 'Hunting', 'Sync', 'Backup', 'About']);
   });
 
   it('goes back', () => {

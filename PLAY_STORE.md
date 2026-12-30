@@ -191,7 +191,7 @@ Overview questions:
 | Is all collected data encrypted in transit? | Yes (HTTPS to Supabase) |
 | Which account creation methods does the app support? | Username/password: no. Other: **email one-time code**. An account is optional and only used for sync. Without it the app uses an anonymous Supabase session that holds no profile |
 | Can users request that their data be deleted? | Yes. In the app (Settings, Sync, Delete my account), and by email, as the privacy policy says |
-| Delete account URL (Play asks for a web link when an app has accounts) | Use the privacy policy page. Its Sync section and Your choices explain deleting in the app, and the email address covers the rest. A dedicated page is nicer if Play pushes back |
+| Delete account URL (Play asks for a web link when an app has accounts) | https://nmswainston.github.io/three-little-circles/delete-account.html |
 
 Data types collected. For every one: collected, not shared (Supabase stores it
 on our behalf as a service provider, which Google does not count as sharing),

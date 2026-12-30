@@ -19,6 +19,7 @@ import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
 import { releaseFocusFromHiddenScreens } from "./src/lib/webFocus";
 import { refreshUnlock } from "./src/lib/useUnlock";
 import { setupRevenueCat } from "./src/lib/revenuecat";
+import { startAutoSync } from "./src/lib/autoSync";
 
 // Keep the native splash up until fonts are ready so the first frame uses them.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -64,6 +65,9 @@ function Root() {
     setupRevenueCat();
     refreshUnlock();
   }, []);
+
+  // Keep a signed-in device in sync with the account. Does nothing when signed out.
+  useEffect(() => startAutoSync(), []);
 
   const navigationTheme = useMemo(() => {
     const base = t.dark ? DarkTheme : DefaultTheme;
