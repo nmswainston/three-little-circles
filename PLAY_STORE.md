@@ -13,18 +13,33 @@ checklist, then paste-ready text and answers for the Play Console forms.
   remote version codes that increment on every production build.
 - Adaptive icon with a monochrome layer for themed icons, plus light and dark
   splash images.
-- Only the permissions the app uses. Location (fine and coarse, foreground
-  only), camera, internet, and vibrate for haptics. Storage read and write are
-  capped at Android 12, and on Android 13 and later the image picker uses the
+- Only the permissions the app uses, as far as the checkout shows. Location
+  (fine and coarse, foreground only), camera, internet, vibrate for haptics,
+  and network state and Wi-Fi state, which the network status library
+  declares for the offline check. Storage read and write are capped at
+  Android 12, and on Android 13 and later the image picker uses the
   system photo picker, so the manifest never asks for `READ_MEDIA_IMAGES` and
   Play will not ask for a photo permissions declaration. Microphone and "draw
-  over other apps" are removed in `app.config.js`. No background location, no
-  foreground service, no advertising id.
+  over other apps" are removed in `app.config.js`. No background location and
+  no foreground service. This list comes from the app's config and the
+  libraries in the checkout. One library cannot be read that way: the
+  purchases library (`react-native-purchases`) is compiled into every build,
+  even while the one-time unlock is off, and its Android parts are only
+  pulled in when a build is made. It may add Google's billing permission and
+  the advertising id permission. Read the real list in a built bundle before
+  you answer the Advertising ID question under App content, then bring this
+  bullet in line with what you saw.
 - `eas submit` sends production builds to the internal testing track as a
   draft (`eas.json`), which is what Play requires while the app has never been
   reviewed.
 - The privacy policy at
-  https://nmswainston.github.io/three-little-circles/privacy.html.
+  https://nmswainston.github.io/three-little-circles/privacy.html. Before
+  you submit, the live page must be the version that covers Sync, as
+  [TESTFLIGHT.md](TESTFLIGHT.md) says.
+- The page that says how to delete an account without the app, at
+  https://nmswainston.github.io/three-little-circles/delete-account.html.
+  Confirm it is live too. Google asks for its address in the Data safety
+  form (check against the live form).
 
 **Do once, as the account owner**
 
@@ -44,7 +59,10 @@ checklist, then paste-ready text and answers for the Play Console forms.
    (see App content below).
 3. EAS environment variables for `production`, as in
    [TESTFLIGHT.md](TESTFLIGHT.md). Android also needs
-   `GOOGLE_MAPS_ANDROID_API_KEY` or the Map tab is a grey box.
+   `GOOGLE_MAPS_ANDROID_API_KEY` or the Map tab is a grey box. The two
+   Supabase variables switch on Sync and its email sign-in as well as
+   reports and suggestions, so the server side of Sync has to be set up
+   first, as the same file says.
 4. Build and upload the first release **by hand**. Google's API cannot create
    an app's first release, so `eas submit` only works from the second one on.
 
@@ -115,8 +133,11 @@ What you get:
 - "Still there?" reports, so everyone can see when a find was last seen.
 - Suggest a find you spotted that is not in the guide yet.
 
-No account and no sign-in. Your progress is saved on your phone, with a text
-backup you can export and import. No ads, no analytics, no tracking.
+No account needed. Your progress is saved on your phone, with a text backup
+you can export and import. If you use more than one phone, an optional sign-in
+with an email code keeps your finds and badges on all of them. Signing in
+saves your email address and a copy of your progress to your account, and you
+can delete the account in the app. No ads, no analytics, no tracking.
 
 Three Little Circles is an independent fan project. It is not affiliated with,
 endorsed by, or sponsored by The Walt Disney Company or any other theme park
@@ -157,8 +178,35 @@ release goes out, including internal testing.*
 
 **Ads:** No, the app does not contain ads.
 
-**App access:** All functionality is available without special access. No
-login, no demo account needed.
+**App access:** All or some functionality is restricted (check the option
+label against the live form). Paste-ready instructions for the reviewer:
+
+The guide itself needs no login. Every part of the guide works straight after
+launch. One optional feature, Sync, sits behind a sign-in. To find it, open
+Profile, tap the gear, then tap "Sync across devices". It uses an email
+address and a six digit code sent to that address. There is no password.
+Account deletion is on the same screen: tap "Delete my account and synced
+data". It removes the account, the email address, the saved copy of finds and
+badges, and the "Still there?" reports sent under that account. Finds already
+on a phone stay on that phone.
+
+**Owner decision needed: how a reviewer signs in.** This paragraph is for
+you, not for Google. Do not paste it. Google asks for sign-in details that
+work every time and do not depend on a one-time code (check against the live
+form). The only sign-in here is a one-time code sent by email, so there is no
+password to hand over. The options:
+
+- A demo account on an email address whose mailbox you control, with the
+  code supplied to the reviewer on request. A code is short-lived (the app
+  says ten minutes), so this only works if you can answer quickly.
+- A review-only fixed code, if the server supports one. Nothing in this
+  repository sets one up.
+
+A reviewer can also sign in with any address they can read, since a new
+address makes a new account. Whether Google accepts that by itself is store
+policy, so check against the live form. Once you have decided, add one
+sentence to the instructions above saying how the reviewer gets in. Until
+then they are true as written, but they do not give the reviewer a way in.
 
 **Content rating:** fill in the questionnaire as a Reference, News, or
 Educational app. Answer no to violence, sexuality, language, controlled
@@ -175,38 +223,77 @@ text guide with no characters or games.
 **News app:** No. **Health apps:** None. **Financial features:** None.
 **Government app:** No.
 
-**Advertising ID:** No. Neither the app nor its libraries use it.
+**Advertising ID:** Verify in the merged Android manifest of a real build
+before answering. The app's own code does not use the advertising id, and the
+app has no ads or analytics library. But the purchases library
+(`react-native-purchases`) is compiled into every build, even while the
+one-time unlock is switched off, and a library's manifest is merged into the
+app's when the build is made. Upload a production `.aab` to a draft internal
+testing release (you do not need to roll it out), open it in App bundle
+explorer, and look for
+`com.google.android.gms.permission.AD_ID` in its permissions. If it is not
+there, answer No. If it is there, No will not match the bundle. Decide then
+whether to block the permission in `app.config.js`, which is a native change
+and needs a new build, or to answer Yes (check against the live form). Write
+the date and what you saw here once you have checked.
 
 **Data safety**
 
 Google, like Apple, only counts data that leaves the phone. Location is read
-on the device to place you on the map and is never sent, so it is **not
-collected**.
+on the device to place you on the map, sort finds by distance, and name the
+land you are in on the Parks screen. App code never sends it, so it is **not
+collected** by us. One thing to check first: on Android the map background is
+drawn by Google's Maps SDK, and Google's form also counts what the libraries
+in an app collect. Read Google's Data safety guidance for the Maps SDK for
+Android and check against the live form before relying on this answer.
 
 Overview questions:
 
 | Question | Answer |
 | --- | --- |
 | Does the app collect or share any required user data types? | Yes |
-| Is all collected data encrypted in transit? | Yes (HTTPS to Supabase) |
-| Which account creation methods does the app support? | None. There is no sign-up or login. The anonymous Supabase session is created by the app, not by the person, and holds no profile |
-| Can users request that their data be deleted? | Yes, by email, as the privacy policy says |
+| Is all collected data encrypted in transit? | Yes (HTTPS to Supabase, and to Expo for the update check) |
+| Which account creation methods does the app support? | An email address and a one-time code. The optional Sync feature makes an account from an email address and a six digit code sent to it, with no password. The guide itself needs no account. Check the option label against the live form: "Username and other authentication" looks like the nearest fit, but that is a reading of the form, not something this repository shows |
+| Delete account URL | https://nmswainston.github.io/three-little-circles/delete-account.html. Check against the live form for where this field sits and what the page must say |
+| Can users request that their data be deleted? | Yes. In the app: Profile, gear, Settings, "Sync across devices", then "Delete my account and synced data". Without the app: the delete account page above. Deleting the account does not remove suggestions or photos someone sent. Those are removed on request by email, as the privacy policy says |
 
-Data types collected. For every one: collected, not shared (Supabase stores it
-on our behalf as a service provider, which Google does not count as sharing),
-not processed ephemerally, optional (only sent when the person chooses to),
-and used for **App functionality**. Tick **Fraud prevention, security, and
-compliance** as well for Device or other IDs, since the ids also limit spam.
+Data types collected. For every one: collected, not shared, not processed
+ephemerally, and used for **App functionality**. On sharing: Supabase stores
+the data on our behalf, and the email delivery service set up in Supabase
+sends the sign-in code on our behalf. Google does not count a service
+provider as sharing (check against the live form).
+
+Each type is optional, with one exception. The person chooses to send a
+suggestion or a report, and chooses to sign in to Sync. After sign-in the
+synced progress is sent with no further tap: when the app opens, when it
+comes back to the front, and a few seconds after progress changes, until the
+person signs out or deletes the account. The exception is the update check
+id in the last row, which is sent each time the app opens.
+
+One more request runs by itself. Once a phone has sent a report or signed in,
+the app renews its session with Supabase while it is open. That request
+carries the id the phone already has and no new type of data, and it only
+starts after the person's own choice, so it is not counted as a second
+exception here (check against the live form).
+
+Tick **Account management** as well for Email address and User IDs, since
+they are what make the account, sign the person in, and let them delete it.
+Tick **Fraud prevention, security, and compliance** as well for Device or
+other IDs, since the ids also limit spam.
 
 | Category | Type | What it is |
 | --- | --- | --- |
 | Personal info | Name | Only if the person types one and ticks the credit box on a suggestion |
-| Photos and videos | Photos | The photo attached to a suggestion, if any |
+| Personal info | Email address | Only if the person types it on the Sync screen to sign in. Used to send the six digit sign-in code and to find their account |
+| Personal info | User IDs | The account id of a signed-in person. Their synced progress and their "Still there?" reports are stored under it |
+| Photos and videos | Photos | The photo attached to a suggestion, or sent for a find already in the guide |
 | App activity | Other user-generated content | The suggestion text and choices, and each "Still there?" answer |
-| Device or other IDs | Device or other IDs | The random install id sent with suggestions, and the anonymous session id used for reports |
+| App activity | App interactions | For a signed-in person only, the synced copy of their progress: which finds they marked and unmarked and when, the badges they earned and which they have viewed, and a record of their own "Still there?" reports. "Other actions" and "Other user-generated content" are the other candidates, so check against the live form |
+| Device or other IDs | Device or other IDs | The random install id sent with suggestions, and the id the server issues for "Still there?" reports before someone signs in. After sign-in with a new email address that id is the account id, declared above under User IDs. Also the random install id that Expo's update service makes, sent with the app version, platform, and channel each time the app opens. Whether Google counts that one as collected is store policy, so check against the live form |
 
-Nothing is used for analytics, advertising, personalization, or account
-management.
+Nothing is used for analytics, advertising, or personalization. In a version
+that offers the one-time unlock, this table gains a purchase history row, the
+same as the Apple answers (check against the live form).
 
 ---
 
@@ -217,4 +304,11 @@ language. Rewrite for each release.*
 
 First release. A field guide to more than 700 Hidden Mickeys and other hidden
 details, with step-by-step hints, a park map, badges, and "Still there?"
-reports.
+reports. Optional Sync keeps your finds and badges on more than one phone:
+sign in with your email address and a code we email you. Signing in saves
+your email address and a copy of your progress to your account. The privacy
+policy has the details.
+
+*(The privacy policy promises that a change to what is collected is noted in
+the release notes. Sync is such a change, so keep the Sync sentences in the
+notes for the first release that carries it, on both stores.)*
