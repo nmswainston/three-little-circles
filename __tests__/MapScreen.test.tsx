@@ -12,6 +12,9 @@ import { challengeEntries, getChallenge, getChallenges, sharedParkId } from '../
 const mockNavigate = jest.fn();
 const mockSetParams = jest.fn();
 let mockRouteParams: { focusEntryId?: string; challengeId?: string; locate?: boolean } = {};
+// Jest stands every image in with the same value, so name the two pins apart.
+jest.mock('../assets/pins/pin-found.png', () => 'pin-found');
+jest.mock('../assets/pins/pin-unfound.png', () => 'pin-unfound');
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate, setParams: mockSetParams }),
   useRoute: () => ({ params: mockRouteParams }),
@@ -114,6 +117,11 @@ describe('MapScreen', () => {
     }
   });
 
+  it('shows a key for the two pins', () => {
+    renderPark();
+    expect(screen.getByLabelText('Map key: a pin with a check mark is found, a pin with a dot is not found')).toBeTruthy();
+  });
+
   it('sorts the list closest first once it knows where you are', async () => {
     renderPark();
     expect(screen.queryByText('Closest to you')).toBeNull();
@@ -162,15 +170,15 @@ describe('MapScreen pins that hold several finds', () => {
     const loneFound = { [lone.items[0].id]: 1 };
     useFoundStore.setState({ found: { ...foundAll(shared.items.slice(1)), ...loneFound } });
     renderPark();
-    const foundColor = markerAt(lone).props.pinColor;
-    expect(markerAt(shared).props.pinColor).not.toBe(foundColor);
+    const foundImage = markerAt(lone).props.image;
+    expect(markerAt(shared).props.image).not.toEqual(foundImage);
 
     // A block body: the persisted store's setState hands back a promise,
     // which act would otherwise take for async work.
     act(() => {
       useFoundStore.setState({ found: { ...foundAll(shared.items), ...loneFound } });
     });
-    expect(markerAt(shared).props.pinColor).toBe(foundColor);
+    expect(markerAt(shared).props.image).toEqual(foundImage);
   });
 
   it("lists a shared pin's finds under the map when its label is pressed, until closed", () => {

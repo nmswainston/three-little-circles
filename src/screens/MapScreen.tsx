@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, FlatList, ListRenderItem, Platform, Alert, Pressable, AccessibilityInfo } from "react-native";
+import { View, Text, Image, StyleSheet, FlatList, ListRenderItem, Platform, Alert, Pressable, AccessibilityInfo } from "react-native";
 import MapView, { Marker, Region, PROVIDER_GOOGLE } from "react-native-maps";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -46,6 +46,14 @@ const FALLBACK_REGION: Region = {
 };
 
 type MapRouteProp = RouteProp<RootStackParamList, "Map">;
+
+// Images, not the built-in colored pins: the check mark tells found from not
+// found without relying on red against green.
+const PIN_FOUND = require("../../assets/pins/pin-found.png");
+const PIN_UNFOUND = require("../../assets/pins/pin-unfound.png");
+// The point of the pin sits on the spot. Android reads anchor, iOS centerOffset.
+const PIN_ANCHOR = { x: 0.5, y: 1 };
+const PIN_OFFSET = { x: 0, y: -22 };
 
 type NearbyRow = { entry: HiddenMickeyEntry; trailingLabel: string };
 const nearbyKey = (row: NearbyRow) => row.entry.id;
@@ -329,14 +337,16 @@ export default function MapScreen() {
                   coordinate={spot.coordinates}
                   title={labelOrFallback(entry.display?.entryTitle, "Hidden Find")}
                   description={entry.display?.attractionName}
-                  pinColor={entry.id in found ? t.colors.success : t.colors.error}
+                  image={entry.id in found ? PIN_FOUND : PIN_UNFOUND}
+                  anchor={PIN_ANCHOR}
+                  centerOffset={PIN_OFFSET}
                   onCalloutPress={() => navigation.navigate("EntryDetail", { entryId: entry.id })}
                 />
               );
             }
             // Several finds on one pin: the label names the place they share
             // and pressing it lists them, and the pin only turns the found
-            // color once nothing here is left to find.
+            // pin once nothing here is left to find.
             const foundHere = spot.items.filter((e) => e.id in found).length;
             const copy = describeSpot(spot.items, foundHere);
             return (
@@ -347,12 +357,31 @@ export default function MapScreen() {
                 title={copy.title}
                 description={copy.detail}
                 accessibilityLabel={`${copy.title}, ${copy.detail}`}
-                pinColor={foundHere === spot.items.length ? t.colors.success : t.colors.error}
+                image={foundHere === spot.items.length ? PIN_FOUND : PIN_UNFOUND}
+                anchor={PIN_ANCHOR}
+                centerOffset={PIN_OFFSET}
                 onCalloutPress={() => openSpot(spot)}
               />
             );
           })}
         </MapView>
+
+        {/* Top left: the controls hold the top right, and Google's logo the bottom left. */}
+        <View
+          style={styles.mapKey}
+          pointerEvents="none"
+          accessible
+          accessibilityLabel="Map key: a pin with a check mark is found, a pin with a dot is not found"
+        >
+          <View style={styles.mapKeyItem}>
+            <Image source={PIN_FOUND} style={styles.mapKeyPin} />
+            <Text style={styles.mapKeyText}>Found</Text>
+          </View>
+          <View style={styles.mapKeyItem}>
+            <Image source={PIN_UNFOUND} style={styles.mapKeyPin} />
+            <Text style={styles.mapKeyText}>Not found</Text>
+          </View>
+        </View>
 
         <View style={styles.controls}>
           <Pressable
@@ -486,6 +515,33 @@ const createStyles = (t: Theme) =>
       flex: 1,
       ...text.bodySmall,
       color: t.colors.textSecondary,
+    },
+    mapKey: {
+      position: "absolute",
+      top: spacing.md - 4,
+      left: spacing.md - 4,
+      flexDirection: "row",
+      gap: spacing.md - 4,
+      paddingHorizontal: spacing.sm + 2,
+      paddingVertical: spacing.sm - 2,
+      backgroundColor: t.colors.surface,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      ...shadows.md,
+    },
+    mapKeyItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.xs,
+    },
+    mapKeyPin: {
+      width: 17,
+      height: 22,
+    },
+    mapKeyText: {
+      ...text.bodySmall,
+      color: t.colors.text,
     },
     controls: {
       position: "absolute",
