@@ -171,7 +171,9 @@ section is the server side.
    account read and write only its own row. Anonymous users, which is every
    install until its owner signs in, and the plain anon key can do nothing
    there. The server sets `updated_at` on every write, so the app can tell
-   that another device wrote first. Safe to run again.
+   that another device wrote first. It also creates
+   `public.purge_account_data`, the cleanup the function in step 2 runs
+   before it deletes a user. Safe to run again.
 
 2. Deploy the delete-account function, which the app calls for in-app account
    deletion (Apple and Google both require it):
@@ -180,8 +182,10 @@ section is the server side.
    supabase functions deploy delete-account
    ```
 
-   It reads the caller's own sign-in token, refuses anonymous users, deletes
-   that user's "Still there?" reports, then deletes the user. The progress row
+   It reads the caller's own sign-in token, refuses anonymous users, and
+   calls `public.purge_account_data`, which deletes that user's "Still
+   there?" reports and takes the user's id off any photos they sent. The
+   photos themselves stay. Then it deletes the user. The progress row
    goes with the user because its foreign key cascades. Supabase provides the
    service role key to the function itself; nothing is set by hand.
 
@@ -222,3 +226,222 @@ queue ever becomes readable.
 
 Upgrading to the Pro plan also stops the pausing. That makes sense once the
 app has steady users, not for a beta with a handful of testers.
+
+## Account deletion and photos
+
+"Delete my account and synced data" removes the account, its email address,
+its synced progress, and the "Still there?" reports sent under it. It does
+not remove suggestions or photos: the privacy policy says those are removed
+on request. What it does to photos is take the account's id off them.
+
+That step exists because Storage records who uploaded each file. A photo sent
+while the phone held a session, whether an anonymous one from a "Still
+there?" report or a signed-in one, carries that user's id in the `owner` and
+`owner_id` columns of `storage.objects`. A phone that signs in with a new
+email address keeps its id, so photos it sent before signing in belong to the
+account too. Supabase's documentation says a user who owns Storage objects
+cannot be deleted. Storage's own migrations dropped the database rule behind
+that in 2023, and on a project where it is gone the delete goes through and
+the photo's record keeps the id of an account that no longer exists. Neither
+outcome is acceptable, so the delete-account function works in two steps:
+
+1. It calls `public.purge_account_data` from [`sync.sql`](sync.sql). In one
+   transaction that sets both owner columns to null on the user's files in
+   `submission-photos` and deletes the user's rows in `confirmations`. It
+   deletes no file and no `storage.objects` row.
+2. It deletes the user. The progress row goes with it.
+
+Each step can be repeated without harm. A guest whose first try failed part
+way can tap the button again, and the second try finishes the job.
+
+A photo sent with no session at all has no owner and is left as it is. The
+photo's path and its `submissions` row hold the random install id, not the
+account id, and deleting an account does not change them.
+
+### Updating a project that already has Sync
+
+Do both steps, in this order. The function calls the SQL, so deploying first
+would make every deletion fail until the SQL is in place.
+
+1. Open **SQL Editor**, paste the contents of [`sync.sql`](sync.sql), and run
+   it. It is safe to run again.
+2. Deploy the function:
+
+   ```bash
+   supabase functions deploy delete-account
+   ```
+
+Then run `npm run supabase:check`. It confirms `purge_account_data` exists
+and refuses the anon key. If the service role key is set, it also runs the
+function the way the Edge Function does, for an id that belongs to nobody,
+which changes nothing but proves the service role is allowed to run it. It
+cannot tell whether the function is deployed or which version is. The test
+below does that.
+
+### Testing deletion end to end
+
+Run this once after the update above, and again before each store
+submission. Use a test phone and a spare email address. The steps set up the
+case that needs the cleanup: an account with a report and a photo to its name.
+
+1. On a fresh install, open any entry and tap "Saw it today". That signs the
+   phone in anonymously and sends one report.
+2. On an entry, tap "Got a photo of this one?" and send any picture.
+3. Open Settings, "Sync across devices", and sign in with the spare address
+   and the emailed code. Tap "Sync now" once.
+4. In the dashboard, open **Authentication > Users**, find the address, and
+   copy the user's id.
+5. In the **SQL Editor**, look at what the account holds. Expect one photo
+   with both owner columns filled, one report, and one progress row. Note the
+   photo's `name`.
+
+   ```sql
+   select name, owner, owner_id from storage.objects
+   where bucket_id = 'submission-photos' and owner_id = '<user id>';
+
+   select count(*) from public.confirmations where device_id = '<user id>';
+
+   select count(*) from public.progress_sync where user_id = '<user id>';
+   ```
+
+6. In the app, tap "Delete my account and synced data" and confirm. The app
+   should say "Account deleted".
+7. Check the result. The user is gone from **Authentication > Users**. All
+   three queries above now come back empty or zero. The photo is still under
+   **Storage > submission-photos**, its `submissions` row is untouched, and
+   its record has no owner:
+
+   ```sql
+   select name, owner, owner_id from storage.objects
+   where bucket_id = 'submission-photos' and name = '<name from step 5>';
+   ```
+
+8. Open **Edge Functions > delete-account > Logs**. A delete that worked
+   leaves one line like
+   `{"fn":"delete-account","step":"done","photos_released":1,"reports_deleted":1}`.
+
+Afterwards, delete the test photo in **Storage** and remove its `submissions`
+row, so the review queue stays clean.
+
+If the delete fails, the app says "Couldn't delete the account. Check your
+connection and try again." whatever the cause. The cause is in the function's
+logs: filter them to the Error level and read the `step` in the newest line.
+
+- `purge_account_data` with code `PGRST202`: the SQL function is missing.
+  Run `sync.sql`.
+- `purge_account_data` with code `42501`: the service role was refused, and
+  the message says where. What to do depends on what it names:
+  - "permission denied for function purge_account_data" or "permission
+    denied for table confirmations": run `sync.sql` again. It grants both.
+  - "permission denied for table objects", or a message that says to use the
+    Storage API: running `sync.sql` again changes nothing, because it grants
+    nothing on `storage.objects`. That table belongs to Supabase Storage, and
+    this means Storage no longer lets the service role clear the owner
+    columns the way the function does. Every in-app deletion fails until the
+    function in `sync.sql` is changed to suit. `npm run supabase:check` with
+    the service role key set runs the same statements and should show the
+    same message. This read-only query tells the two causes apart: `false`
+    means the service role's right to update the table has been taken away,
+    `true` means something newer in Storage is refusing the update.
+
+    ```sql
+    select has_table_privilege('service_role', 'storage.objects', 'update');
+    ```
+
+    For a request that cannot wait, try the by-hand steps below. The SQL
+    Editor runs as a different database role, which may still be allowed.
+- `delete_user`: Supabase Auth could not delete the user. For a database
+  problem the line only says "Database error deleting user". The real error
+  is under **Logs > Auth** at the same time.
+- `get_user`: the sign-in token was not accepted. A status of 0, or of 500
+  or higher, means Supabase Auth could not be reached, not that the token
+  was bad.
+- `create_client`: the function could not build its Supabase client.
+
+Two results leave nothing at the Error level. Both point at the deploy, not
+the SQL, and the likely slip right after the update above is that the SQL
+was run and the deploy was not.
+
+- The app says "Account deleted", but in step 7 the photo still has its
+  owner columns filled, or in step 8 there is no "done" line: the old
+  version of the function is still deployed. It deleted the user without
+  releasing the photo first, and it wrote nothing to the logs. Run
+  `supabase functions deploy delete-account` again. The test account is
+  already gone, so clear what it left behind with
+  `select public.purge_account_data('<user id>');` and the id from step 4,
+  then repeat the test with a new account.
+- The app fails and the logs hold no line for it at all: the request most
+  likely never reached this version of the function. Check that
+  `delete-account` is listed under **Edge Functions**, then deploy it
+  again. The old version wrote nothing to the logs when it failed either, so
+  an old deploy and a missing one look the same from here.
+
+The lines never hold the sign-in token, the email address, or the user id,
+so match a line to a test by its time.
+
+To see which of the two outcomes described above the project had before this
+change, run this read-only query. If it lists `objects_owner_fkey`, the old
+rule is still there and deleting a user who owned a photo was failing. If it
+lists only the bucket key, the delete went through and left the id behind.
+
+```sql
+select conname, pg_get_constraintdef(oid) from pg_constraint
+where conrelid = 'storage.objects'::regclass and contype = 'f';
+```
+
+### Deleting an account on request, by hand
+
+For a request that reaches you by email and not through the app. Act only on
+one sent from the account's own address, which is the only proof the account
+is theirs. The steps use the same SQL function as the app, in the same order.
+
+1. Under **Authentication > Users**, find the user by that address and copy
+   its id.
+2. Only if they also asked for their photos to be removed: list them now.
+   The next step removes the only record of which photos the account sent.
+
+   ```sql
+   select name from storage.objects
+   where bucket_id = 'submission-photos' and owner_id = '<user id>';
+   ```
+
+   Each `name` is the `photo_path` of a row in `submissions`. Delete those
+   files under **Storage > submission-photos** and their rows by hand. The
+   list holds only photos sent while the phone was signed in under this id.
+3. In the **SQL Editor**, run the cleanup. It answers with how many photos it
+   released and how many reports it deleted, and it is safe to run again.
+
+   ```sql
+   select public.purge_account_data('<user id>');
+   ```
+
+4. Back under **Authentication > Users**, delete the user. The progress row
+   goes with it.
+
+If the address is not in the users list, the guest may have typed it on the
+Sync screen and never entered the code. It is then not an account. Supabase
+Auth keeps an unconfirmed address in the `email_change` column of the phone's
+anonymous user, and the users list may not show it. Look for it from the
+**SQL Editor**:
+
+```sql
+select id, is_anonymous, email_change_sent_at from auth.users
+where lower(email_change) = lower('<address>');
+```
+
+Act only on rows where `is_anonymous` is true. For each of those, run steps 3
+and 4 with its id. Deleting that anonymous user is what removes the address.
+It also removes the reports that phone sent under the anonymous id. If
+nothing comes back, the project holds no account and no pending sign-in for
+the address.
+
+A row where `is_anonymous` is false is a different thing: a real account,
+signed in under another address, with a change to this address waiting to be
+confirmed. Do not run the steps on it. That would delete another person's
+account and synced progress on the word of someone who has not shown the
+account is theirs. Stop and look closer at how the row came about first.
+
+The same limit applies after a deletion made in the app: once an account is
+gone, nothing on the server says which photos it sent. A later request to
+remove them has to be matched from what the guest can tell you about the
+photos.
